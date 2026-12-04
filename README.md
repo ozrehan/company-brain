@@ -13,6 +13,18 @@ a router evaluation harness, deeper persistent memory (temporal facts,
 conflicts, conversation summaries, workflow memory), and an editable
 company profile that Brain answers cite.
 
+## Live deployment (free tiers)
+
+- **Website:** https://company-brain-frontend.onrender.com
+- **API:** https://company-brain-backend-w77j.onrender.com
+  (`GET /health` → `{"status":"ok","service":"company-brain","version":"0.6.0"}`)
+- **Repo:** https://github.com/ozrehan/company-brain
+
+Live-verified 2026-12-05: register → workspace → upload → cited answer,
+all against the public URLs (see DEPLOYMENT.md). Free-tier limits apply:
+services sleep after ~15 min idle, the free Postgres expires 2027-01-03,
+and uploaded files live on ephemeral disk (see DEPLOYMENT.md).
+
 ## Quick start (local dev, SQLite — no keys needed)
 
 ```bash
