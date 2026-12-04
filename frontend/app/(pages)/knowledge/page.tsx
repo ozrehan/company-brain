@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { api, getToken, getWorkspaceId, type DocumentItem } from "@/lib/api";
 
 export default function KnowledgePage() {
@@ -10,6 +11,8 @@ export default function KnowledgePage() {
   const [selected, setSelected] = useState<DocumentItem | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
   const [testQ, setTestQ] = useState("");
+  const [filter, setFilter] = useState("");
+  const visibleDocs = docs.filter((d) => d.filename.toLowerCase().includes(filter.toLowerCase()));
   const [testResult, setTestResult] = useState<{ answer: string; citations: { document_name: string; score: number; vector?: number; tfidf?: number; fts?: number; graph_expanded?: boolean; text: string }[] } | null>(null);
   const [testing, setTesting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -76,8 +79,12 @@ export default function KnowledgePage() {
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       {!loading && docs.length === 0 && !error && <p className="text-sm text-muted">No documents yet. Upload the first one above.</p>}
+      {docs.length > 0 && (
+        <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter documents by name…" aria-label="Filter documents" />
+      )}
+      {docs.length > 0 && visibleDocs.length === 0 && <p className="text-sm text-muted">No documents match “{filter}”.</p>}
       <div className="space-y-2">
-        {docs.map((d) => (
+        {visibleDocs.map((d) => (
           <div key={d.id} className="border border-line rounded-lg p-4 bg-white flex justify-between items-center gap-3">
             <div>
               <div className="font-medium text-sm">{d.filename}</div>
@@ -85,6 +92,7 @@ export default function KnowledgePage() {
             </div>
             <div className="flex gap-2">
               <button onClick={() => viewDoc(d)} className="border border-line text-sm px-3 py-1.5 rounded-md">View</button>
+              <Link href={`/ask?q=${encodeURIComponent(`Summarize ${d.filename} and list its key points`)}`} className="border border-line text-sm px-3 py-1.5 rounded-md">Ask about this</Link>
               <button onClick={() => removeDoc(d)} className="border border-line text-sm px-3 py-1.5 rounded-md">Delete</button>
             </div>
           </div>
