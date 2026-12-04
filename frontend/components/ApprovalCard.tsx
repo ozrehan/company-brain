@@ -25,7 +25,7 @@ export default function ApprovalCard({ approval, onDecided }: { approval: Approv
           <div className="font-medium">{approval.action}</div>
           <div className="text-xs text-muted mt-1">Requested {new Date(approval.created_at).toLocaleString()}</div>
         </div>
-        <span className="text-xs px-2 py-1 rounded-full bg-amber-100 text-amber-900">{approval.status}</span>
+        <span className="text-xs px-2 py-1 rounded-full bg-neutral-200 text-neutral-800">{approval.status}</span>
       </div>
       <pre className="text-xs bg-surface border border-line rounded p-2 mt-3 overflow-auto">{JSON.stringify(approval.payload, null, 2)}</pre>
       {error && <p className="text-sm text-red-700 mt-2">{error}</p>}
