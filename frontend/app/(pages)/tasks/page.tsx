@@ -1,0 +1,89 @@
+"use client";
+import { useEffect, useState } from "react";
+import { api, getWorkspaceId, type TaskItem } from "@/lib/api";
+import TaskCard from "@/components/TaskCard";
+
+interface JobItem { id: string; kind: string; ref_id: string | null; status: string; attempts: number; error: string | null; created_at: string; }
+interface ExecutionItem { id: string; action: string; status: string; delivery: string | null; artefact_path: string | null; artefact_kind: string | null; verified: boolean; }
+
+export default function TasksPage() {
+  const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [jobs, setJobs] = useState<JobItem[]>([]);
+  const [executions, setExecutions] = useState<ExecutionItem[]>([]);
+  const [objective, setObjective] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const [asyncMode, setAsyncMode] = useState(false);
+
+  async function load() {
+    const ws = getWorkspaceId();
+    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    try {
+      const [t, j, e] = await Promise.all([
+        api<TaskItem[]>(`/api/v1/workspaces/${ws}/tasks`),
+        api<JobItem[]>(`/api/v1/workspaces/${ws}/jobs`),
+        api<ExecutionItem[]>(`/api/v1/workspaces/${ws}/admin/executions`),
+      ]);
+      setTasks(t); setJobs(j); setExecutions(e);
+    } catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
+    finally { setLoading(false); }
+  }
+  // Live status: poll while any task/job is still active.
+  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    const active = tasks.some((t) => ["pending", "running"].includes(t.status))
+      || jobs.some((j) => ["queued", "running"].includes(j.status));
+    if (!active) return;
+    const id = setInterval(load, 2000);
+    return () => clearInterval(id);
+  }, [tasks, jobs]);
+
+  async function create() {
+    const ws = getWorkspaceId();
+    if (!ws || !objective.trim()) return;
+    setCreating(true);
+    try {
+      const path = asyncMode ? `/api/v1/workspaces/${ws}/tasks/async` : `/api/v1/workspaces/${ws}/tasks`;
+      await api(path, { method: "POST", body: JSON.stringify({ objective }) });
+      setObjective(""); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
+    finally { setCreating(false); }
+  }
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Tasks &amp; Execution</h1>
+      <div className="flex gap-2">
+        <input className="flex-1" value={objective} onChange={(e) => setObjective(e.target.value)} placeholder="Delegate a task to the Company Brain…" />
+        <button onClick={create} disabled={creating || !objective.trim()} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">Create task</button>
+      </div>
+      <label className="flex items-center gap-2 text-sm text-muted">
+        <input type="checkbox" checked={asyncMode} onChange={(e) => setAsyncMode(e.target.checked)} />
+        Run in background worker (async — poll for completion)
+      </label>
+      {loading && <p className="text-sm text-muted">Loading…</p>}
+      {error && <p className="text-sm text-red-700">{error}</p>}
+      {!loading && tasks.length === 0 && !error && <p className="text-sm text-muted">No tasks yet.</p>}
+      <div className="space-y-3">{tasks.map((t) => <TaskCard key={t.id} task={t} />)}</div>
+
+      <h2 className="text-lg font-semibold pt-4">Background jobs</h2>
+      {jobs.length === 0 && <p className="text-sm text-muted">No jobs yet. Async tasks, re-indexing and scheduled checks appear here.</p>}
+      <div className="space-y-2">{jobs.map((j) => (
+        <div key={j.id} className="border border-line rounded-lg p-3 bg-white text-sm flex justify-between gap-3">
+          <span>{j.kind} · {j.ref_id ? j.ref_id.slice(0, 8) : "—"} · attempts {j.attempts}</span>
+          <span className="text-muted">{j.status}{j.error ? ` — ${j.error.slice(0, 120)}` : ""}</span>
+        </div>
+      ))}</div>
+
+      <h2 className="text-lg font-semibold pt-4">Verified executions</h2>
+      {executions.length === 0 && <p className="text-sm text-muted">Nothing executed yet. Approving a high-risk action executes it and records the verified artefact here.</p>}
+      <div className="space-y-2">{executions.map((x) => (
+        <div key={x.id} className="border border-line rounded-lg p-3 bg-white text-sm flex justify-between gap-3">
+          <span>{x.action} · {x.delivery || "—"} · {x.verified ? "verified" : "not verified"}</span>
+          <span className="text-muted">{x.status}{x.artefact_path ? ` · ${x.artefact_path}` : ""}</span>
+        </div>
+      ))}</div>
+    </div>
+  );
+}
