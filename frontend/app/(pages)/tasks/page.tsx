@@ -15,6 +15,7 @@ export default function TasksPage() {
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [asyncMode, setAsyncMode] = useState(false);
+  const [view, setView] = useState<"list" | "board">("list");
 
   async function load() {
     const ws = getWorkspaceId();
@@ -65,7 +66,41 @@ export default function TasksPage() {
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       {!loading && tasks.length === 0 && !error && <p className="text-sm text-muted">No tasks yet.</p>}
-      <div className="space-y-3">{tasks.map((t) => <TaskCard key={t.id} task={t} />)}</div>
+      {tasks.length > 0 && (
+        <div className="flex gap-2" role="tablist" aria-label="Task view">
+          <button role="tab" aria-selected={view === "list"} onClick={() => setView("list")} className={`text-sm px-3 py-1.5 rounded-md border border-line ${view === "list" ? "bg-ink text-white" : "bg-white"}`}>List</button>
+          <button role="tab" aria-selected={view === "board"} onClick={() => setView("board")} className={`text-sm px-3 py-1.5 rounded-md border border-line ${view === "board" ? "bg-ink text-white" : "bg-white"}`}>Board</button>
+        </div>
+      )}
+      {view === "list" ? (
+        <div className="space-y-3">{tasks.map((t) => <TaskCard key={t.id} task={t} />)}</div>
+      ) : (
+        <div className="grid md:grid-cols-2 xl:grid-cols-5 gap-3 items-start">
+          {[
+            { label: "To do", statuses: ["pending"] },
+            { label: "In progress", statuses: ["running"] },
+            { label: "Waiting", statuses: ["awaiting_approval", "needs_info", "blocked_by_permissions"] },
+            { label: "Done", statuses: ["completed", "partially_completed"] },
+            { label: "Failed", statuses: ["failed"] },
+          ].map((col) => {
+            const items = tasks.filter((t) => col.statuses.includes(t.status));
+            return (
+              <div key={col.label} className="border border-line rounded-lg bg-surface p-3">
+                <div className="text-sm font-medium mb-3">{col.label} ({items.length})</div>
+                <div className="space-y-2">
+                  {items.length === 0 && <p className="text-xs text-muted">No tasks here.</p>}
+                  {items.map((t) => (
+                    <div key={t.id} className="border border-line rounded-md p-3 bg-white">
+                      <div className="font-medium text-sm">{t.title || t.objective}</div>
+                      <div className="text-xs text-muted mt-1">{t.status} · {t.steps.length} step(s) · {new Date(t.created_at).toLocaleDateString()}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <h2 className="text-lg font-semibold pt-4">Background jobs</h2>
       {jobs.length === 0 && <p className="text-sm text-muted">No jobs yet. Async tasks, re-indexing and scheduled checks appear here.</p>}
