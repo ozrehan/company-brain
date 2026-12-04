@@ -4,7 +4,7 @@
 
 - **Frontend (public website):** https://company-brain-frontend.onrender.com
 - **Backend API:** https://company-brain-backend-w77j.onrender.com
-  (`GET /health` → `{"status":"ok","service":"company-brain","version":"0.6.0"}`)
+  (`GET /health` → `{"status":"ok","service":"company-brain","version":"0.7.0"}`)
 - **GitHub repo:** https://github.com/ozrehan/company-brain (public)
 - **Database:** Render free PostgreSQL `company-brain-db`
   (Postgres 16, Singapore region, internal `DATABASE_URL` with the
