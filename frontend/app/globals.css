@@ -5,3 +5,4 @@
 body { @apply bg-white text-ink antialiased; }
 input, textarea, select { @apply border border-line rounded-md px-3 py-2 text-sm outline-none focus:border-ink; }
 button { @apply transition-colors; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
