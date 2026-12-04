@@ -1,9 +1,118 @@
-# Implementation Status — Phase 6 release (FINAL — all 6 phases complete)
+# Implementation Status — Phase 7 release (professional enterprise polish)
 
 Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
-**pytest: 151 passed (138 Phases 1–5 + 13 new). E2E acceptance: 60/60 steps
+**pytest: 154 passed (151 Phases 1–6 + 3 new member-listing tests). E2E acceptance: 60/60 steps
 passed (53 + 7 Phase 6). Router eval (`scripts/eval_router.py`): 5/5 tasks,
-mean accuracy 1.00. Frontend `npm run build`: succeeds (16 routes).**
+mean accuracy 1.00. Frontend `npm run build`: succeeds (22 routes, was 16).**
+
+## Phase 7 — professional polish (2026-12-05, v0.7.0)
+
+Audit found the backend already exposed alerts, conversations, audit log,
+metrics and KPIs, but almost none of it had a UI; the sidebar was a flat
+15-item list labelled "Phase 1 · v0.1.0"; there was no mobile navigation,
+no loading skeletons, and no dedicated approvals / team / activity pages.
+Phase 7 adds, all wired to real backend endpoints, no invented data:
+
+- **New pages:** /notifications (monitor alerts + acknowledge), /approvals
+  (pending-approval queue with approve/reject), /team (member list + invite,
+  roles enforced server-side), /activity (admin audit log, latest 100),
+  /usage (real metrics: task success rate, jobs, verified executions, router
+  decisions by provider, eval runs; honest note that no billing is tracked
+  and cloud providers only run with keys), /search (memory facts + documents
+  + tasks, workspace-scoped).
+- **New backend endpoint:** `GET /workspaces/{id}/members` (any member may
+  view; non-members get 404, unauthenticated get 401) + 3 tests.
+- **Ask AI:** conversation history list + open a past conversation with its
+  messages and citations; follow-ups continue the same thread.
+- **Dashboard:** real company KPIs from `/autonomy/analytics/kpis`
+  (null values shown as "—" with the honest empty-state note), open-alerts
+  section, loading skeletons.
+- **Navigation:** grouped sidebar (Overview / Work / Knowledge / Admin),
+  live pending-approval and open-alert badges, mobile drawer with menu
+  button, sticky topbar, responsive padding. Shared `components/ui.tsx`
+  (Skeleton, EmptyState, PageHeader, StatusBadge, ErrorBox) used across
+  new and updated pages. Knowledge page gains a document name filter.
+- **Design:** black/white/neutral only; the amber approval badge was
+  replaced with a neutral badge. No emoji icons, no gradients, no fake
+  metrics or testimonials anywhere.
+- **Honestly unavailable (shown as real empty/unavailable states, not
+  faked):** no billing/cost tracking (providers bill externally), no
+  in-app email invites (invitees must already have an account), audit log
+  is admin-only (non-admins see the honest access message), no SSO/MFA.
+
+## Phase 7b — market-informed polish (2026-12-05, v0.7.0)
+
+### Market scan (web search, product pages / docs / reviews, 2026-12-05)
+
+- **Glean** (enterprise AI search): unified search-first home, personalised
+  feed of relevant docs/topics, permission-aware cited answers, verified
+  knowledge cards. Taken: search-first home command bar and a "for you"
+  feed (recent docs/conversations/needs-attention, all real data).
+  Not copied: electric-blue branding, 100+ app integrations, Go Links
+  (no short-link backend exists), published ARR/marketing metrics.
+- **Moveworks** (AI assistant on web): inline Citation Cards inside answers,
+  persistent Threads, notifications panel, "search and act in one".
+  Taken: numbered, expandable citation cards with per-signal scores and a
+  link into Company Knowledge; conversations already existed as threads and
+  are now presented that way. Not copied: ServiceNow embedding, 100-language
+  support, proprietary MoveLM.
+- **Notion / Notion AI**: Cmd/Ctrl+K search, collapsible sidebar, Home with
+  Recents, Inbox fixed in the top corner, conversational onboarding with a
+  checklist. Taken: Cmd+K command palette, collapsible sidebar (persisted),
+  Recents on Home, a getting-started checklist computed from real workspace
+  state. Not copied: nested infinite pages, dark-mode toggle, paid Agents
+  upsell patterns (Notion's paywall-without-warning is a trust failure we
+  deliberately avoid — every feature here is either working or labelled
+  unavailable).
+- **Linear**: keyboard-first, command palette, dense rows, Inbox triage,
+  board/list views, status as the primary signal. Taken: Cmd+K palette,
+  g-chords (g d/a/t/n/s), "?" shortcut help, Tasks List/Board toggle with
+  status columns. Not copied: dark theme default, purple accent, coloured
+  status dots (kept neutral badges per our design system), local-first sync
+  engine (no backend for it).
+- **Microsoft 365 Copilot**: Home brings Chat + Cowork together in one
+  prompt box with a toggle; Tasks view for long-running work; skills used
+  shown per response. Taken: home Ask/Delegate toggle in a single command
+  bar; answers already show provider/model. Not copied: Code/Autopilot
+  app-building, usage-based billing, Office file editing (no backend).
+- **Google Gemini for Workspace**: side panel, inline citations, explicit
+  source selection ("tell it exactly what to use"). Taken: inline numbered
+  citations and per-document "Ask about this" (prefills Ask with a real
+  question about that document). Not copied: NotebookLM-style curated
+  source sets — our retrieval already scopes to the workspace, and a
+  per-question document filter does not exist in the backend yet.
+- **Asana / Monday / ClickUp**: boards with status columns, approvals
+  inside the flow, portfolios/goals, templates. Taken: task board view and
+  approvals already gated inside execution; workflow templates already
+  existed. Not copied: colour-coded status columns, Gantt/timeline views,
+  custom fields, time tracking (none have a backend here; adding them as
+  decoration would be fake).
+- **Coda AI** (now Superhuman Docs): AI inside docs/tables, AI columns,
+  living summaries, templates. Taken: per-document AI action ("Ask about
+  this"). Not copied: doc-as-app tables, AI columns across rows, MCP server
+  (no backend for row-level AI or external MCP writes).
+
+### What changed in 7b
+
+- **Command palette (Ctrl/⌘K):** navigate to any page, run actions, jump
+  to recent conversations/documents (live API data, keyboard navigable).
+- **Collapsible sidebar** (Notion-style, persisted in localStorage) +
+  **keyboard shortcuts** (g-chords, "?" help dialog) + **focus-visible
+  rings** for accessibility.
+- **Home:** Ask/Delegate toggle in one command bar (Copilot Home pattern),
+  getting-started checklist from real state, Recents (documents +
+  conversations), KPIs and needs-attention feed retained.
+- **Tasks:** List/Board toggle (Linear/Asana pattern), status columns from
+  real task statuses; empty columns say so honestly.
+- **Citations:** numbered Moveworks-style cards, expandable per-signal
+  scores (vector/FTS/TF-IDF), link into Company Knowledge.
+- **Knowledge → Ask:** "Ask about this" prefills Ask AI via `?q=` (Ask
+  page reads the query param through a Suspense boundary).
+- **Topbar:** shows the signed-in user's name (from `/auth/me`).
+- **TaskCard:** amber/red status fills replaced with neutral tones to
+  match the black/white/neutral design system.
+- Verification for 7b: `npm run build` passes (22 routes), e2e 60/60,
+  pytest 154 passed (re-run after 7b).
 Backend booted with uvicorn v0.6.0; `/health`, a cross-department retention
 workflow over real HTTP (parent completed, 6/6 department child tasks
 completed), KPIs (revenue 16240, pipeline 56500, retention 96.6%, churn
