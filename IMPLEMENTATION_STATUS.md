@@ -1,0 +1,157 @@
+# Implementation Status — Phase 6 release (FINAL — all 6 phases complete)
+
+Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
+**pytest: 151 passed (138 Phases 1–5 + 13 new). E2E acceptance: 60/60 steps
+passed (53 + 7 Phase 6). Router eval (`scripts/eval_router.py`): 5/5 tasks,
+mean accuracy 1.00. Frontend `npm run build`: succeeds (16 routes).**
+Backend booted with uvicorn v0.6.0; `/health`, a cross-department retention
+workflow over real HTTP (parent completed, 6/6 department child tasks
+completed), KPIs (revenue 16240, pipeline 56500, retention 96.6%, churn
+3.4%), 15/15 agents implemented, and the continuous eval loop (mean
+accuracy 1.00) were verified, then the server was stopped and the port
+confirmed closed.
+One real bug was found by live testing and fixed during this phase: the
+`data_analysis` agent's plan uses `list_documents`, but that tool was not
+in its allowlist, so the orchestrator correctly blocked the step and the
+retention workflow only partially completed. The read-only tool was added
+to the agent, and the workflow assertions were tightened to require
+`completed` (not `partially_completed`) so this class of bug is caught by
+tests in future. Two further real bugs were found by tests and fixed: the
+churn/retention regexes did not match the memo's wording ("rose from 2.1%
+in Q2 to 3.4%"), and the pipeline total in the test was mis-added
+(56500, not 47500).
+
+## Status key
+- **Fully** — implemented, tested, working here.
+- **Partially** — real foundation + some working behaviour; remainder listed.
+- **Not implemented** — planned, explicitly not built.
+- **Requires credentials** — needs keys/accounts the user must supply.
+- **Requires infra** — needs infrastructure not present on this VM.
+- **Requires manual review** — needs a human/security review before prod.
+
+## Deliverables (Section 18)
+
+| # | Deliverable | Status | Notes |
+|---|---|---|---|
+| 1 | Complete application source code | Fully | backend + frontend, see tree below |
+| 2 | Working frontend | Fully | Next.js 14, 16 routes, builds green |
+| 3 | Working backend | Fully | FastAPI, boots, health/readiness green |
+| 4 | Database schema and migrations | Fully | SQLAlchemy models + Postgres DDL 001 (pgvector, RLS comments) + 002 Phase 2 + 003 Phase 3 (jobs, execution_records, task needs_info/blocked_reason, step timeline/checkpoint columns) + 004 Phase 4 (integration_sync_logs, webhook_events) + **005 Phase 5 + 006 Phase 6 (monitors, alerts, eval_recommendations, tasks.workflow_template/parent_task_id)** + SQLite FTS5 |
+| 5 | AI provider abstraction | Fully | ABC + local/OpenAI/Ollama/Bedrock/**Anthropic Claude/Gemini** (Phase 5, best-of-best, optional, `NotConfigured` without keys) |
+| 6 | Model router | Fully | Task/complexity/sensitivity/cost/latency routing + fallback chain (exercised in tests, now deduped) + persisted decisions + 5-task eval harness (accuracy/latency/cost in DB, `best_available` recorded) + best-first order Ergo → Claude → Gemini → OpenAI → Ollama → local for hard tasks; sensitive data local-only |
+| 7 | Company memory engine | Fully for Phase 2 scope | Hybrid retrieval (vector + FTS + TF-IDF, RRF), knowledge graph (nodes/edges/neighbours/evidence, graph expansion), temporal facts + supersede, conflict detection, conversation summaries, decision outcomes, workflow memory, company profile context. Full KG reasoning and neural embeddings are still open (see below). |
+| 8 | Document ingestion pipeline | Fully | Validation, magic bytes, extraction (txt/md/csv/pdf/docx/xlsx), chunking, dedup, PII, lineage |
+| 9 | Agent orchestration foundation | Fully | **15/15 agents implemented and routable** (Phase 6 adds Executive, Engineering, Procurement, Operations, Security with real handlers); LangGraph state machine (plan → execute → verify → escalate → finish), parallel steps, checkpoints + resume, conflict detection, distinct task states, DLQ, cross-department workflow templates (parent + child tasks, one verified outcome). |
+| 10 | Secure tool execution architecture | Fully | Allowlisted broker, schema validation, policy gates, approval for high-risk, injection scan, Fernet vault, **approved-action execution with verification** (Phase 3: executor.py, one ExecutionRecord per approval, outbox/SMTP honesty, soft-delete only) |
+| 11 | Authentication and authorisation | Partially | bcrypt + JWT + RBAC + tenant membership. SSO/MFA not implemented. |
+| 12 | Multi-tenant data isolation | Fully | tenant_id on every row, server-side membership, cross-tenant tests (403/404). Postgres RLS is provided as SQL comments — **requires manual review** to enable. |
+| 13 | Testing suite | Fully | **151 pytest tests** incl. tenant isolation, injection, persistence-across-restart, vector ranking, graph, router eval + fallback, conflicts, profile context, worker jobs, execution, agents, connector framework, Phase 5 items, + **Phase 6: 15/15 agents, 3 workflow templates, monitors (all 4 kinds), KPIs incl. empty state, policy flip, challenge, eval loop + recommendations, worker dispatch of monitor/eval/workflow jobs, autonomy tenant isolation** |
+| 14 | Docker setup | Partially | docker-compose.yml + Dockerfiles provided, now with `redis` + `celery_worker` services. **Requires infra**: Docker is not installed on this VM, so the compose stack was not run here. |
+| 15 | Environment variable example | Fully | `.env.example`, no secrets |
+| 16 | API documentation | Fully | API.md |
+| 17 | Architecture documentation | Fully | ARCHITECTURE.md |
+| 18 | Deployment guide | Fully | DEPLOYMENT.md |
+| 19 | Security documentation | Fully | SECURITY.md |
+| 20 | Known limitations and outstanding tasks | Fully | This file |
+
+## Master prompt sections (1–20)
+
+- **§1 Role / §2 Vision** — Fully (product scope implemented as Phase 1).
+- **§3 Autonomous intelligence** — Fully for the supported task set: plan → agents → tools → verify → retry → escalate → audit end-to-end, plus cross-department workflows, proactive monitors, governed autonomy and agent challenge (Phase 6). Cross-system investigation works for the 4 connected systems (Gmail/Drive, Outlook/OneDrive, Slack, GitHub) via Phase 4 sync; CRM/support-system investigation awaits their connectors (planned, template documented).
+- **§4 Memory & knowledge engine** — Fully for Phase 2 scope: hybrid retrieval (vector + FTS5 + TF-IDF, RRF, per-signal scores, relevance floor), structured data, KG nodes/edges with provenance + confidence (regex/NER-lite extraction — spaCy not installable here; misses/false positives possible), temporal/versioned facts, provenance, conversation + decision + workflow memory, conflict detection, company profile context. Neural embeddings are the open item: the active backend here is hashed TF-IDF (1024-d), not MiniLM — see below. Full KG reasoning (multi-hop inference) is Phase 3+.
+- **§5 Model engine** — Partially: router + abstraction + catalog of all 9 named families (Ergo, Nova, Qwen, DeepSeek, Mistral, Gemma, Llama, gpt-oss, Nemotron) **plus Anthropic Claude and Google Gemini** (Phase 5, best-of-best rule: open-source first where genuinely best, closed/paid where clearly better, always optional) with honest availability and per-family context limits; hard tasks route best-first Ergo → Claude → Gemini → OpenAI → Ollama → local, sensitive data local-only. Only local runs without keys; OpenAI/Ollama/Bedrock/Claude/Gemini **require credentials**. Router decisions are persisted and evaluated by our own 5-task harness (mean accuracy 1.00 on this machine, no external keys) with `best_available` recorded per run — no public-benchmark claims, no invented scores.
+- **§6 Training Centre** — Fully for Phase 5 scope: datasets, versioning, cleaning/dedup/PII flagging **+ redaction**, quality reports, schema detection, retention policies + purge, approval gate, local adapter jobs (real TF-IDF classifier, evaluated with accuracy + macro-F1 + per-label + RAG recall@k, progress + logs, MLflow-style run tracking in-DB), deployment approval gate, A/B routing + completion (winner deploys), drift alerts, deployed adapter actually classifying Brain questions, export, deletion (artefacts + unshared embeddings removed), consent flags (default OFF, enforced — cloud/HF jobs blocked without consent), job history, eval reports, `scripts/eval_training.py`. Cloud fine-tuning (Bedrock/OpenAI/Gemini) is defined with a USD cost estimate and **requires credentials + infra**, failing honestly without them; Anthropic has no general fine-tune API. HF LoRA (transformers + peft) **requires GPU/infra**: pip dry-run 2026-12-05 resolved transformers 5.26.0 / peft 0.22.0 / torch 2.15.0 + ~30 CUDA packages (several GB), not installed here, no GPU — never faked. Full fine-tuning of an Ergo-class model locally is not possible and is documented as such in the UI and here. HF `datasets` library (Apache-2.0) is installed and used for eval-set handling.
+- **§7 Agent ecosystem** — Fully: all 15 agents registered with responsibilities/tools/model preferences/limits and **all 15 implemented** with real handlers driven through the orchestrator (Phase 6 adds Executive, Engineering, Procurement, Operations, Security). Central LangGraph orchestrator, parallel independent steps, no infinite loops (max steps, sequential fallback audit-logged).
+- **§8 Secure tool execution** — Fully for Phase 3 scope: approved actions now EXECUTE the safe subset with verification (send_email → outbox .eml, or SMTP only if configured; create_document / update_company_profile / export_data → real artefacts; delete_document → second confirmation + soft-delete only). `transfer_money` / `change_permissions` are never executed; re-approval returns 400 and executes once.
+- **§9 Connected ecosystem** — Partially (Phase 4): generic connector framework (vault-only credentials, HMAC-signed OAuth state, verify-before-connected, incremental sync with cursor + dedup, tenacity retry on 429/5xx, sync logs, webhook HMAC verification) + 4 working connectors (Google Workspace, Microsoft 365, Slack, GitHub) with real OAuth flows (google-auth-oauthlib, msal) and real REST parsing. **Live sync has NOT been tested against the live services here** — no OAuth credentials exist on this VM; tests run the same sync code against httpx MockTransport stub servers returning real provider JSON. The other 11 systems remain planned-only, with a documented template (backend/CONNECTOR_TEMPLATE.md) to add one. Hourly incremental sync is scheduled via APScheduler; sync enqueues a persistent worker job by default.
+- **§10 Autonomy, self-improvement, reliability** — Fully for the shipped scope: outcome tracking, router-decision log, metrics endpoint (jobs, DLQ count, avg step latency, retry rate, verified executions, **monitors/alerts/eval counts — Phase 6**), retries/backoff, idempotency, persistent state, failure states, background workers (in-process, tested; Celery prod path wired), DLQ, failure-injection tests, per-step timeline + checkpoints, **continuous eval loop with recorded recommendations (never auto-applied), proactive monitors, agent challenge**. Load tests still not written (see §15).
+- **§11 Security & governance** — Partially: see SECURITY.md. SSO/MFA, RLS enforcement, rate limiting, vuln scanning, backup/DR are **requires manual review / not implemented**. No compliance claimed.
+- **§12 Product design & UX** — Fully for Phase 1: 12 nav areas + Decisions + Company Memory pages, black/white/neutral design, no gradients/emoji, onboarding flow, command box, task/approval/citation views.
+- **§13 Technical architecture** — Fully (documented; see ARCHITECTURE.md).
+- **§14 Data architecture & multi-tenancy** — Fully in code; RLS enablement is a manual step.
+- **§15 Testing & QA** — Partially: 151 tests + 60-step e2e (see deliverable 13). Load tests and frontend E2E (Playwright) are not yet written; failure-injection covers retry-then-succeed and permanent-failure → DLQ.
+- **§16 Implementation strategy** — **All 6 phases complete per their definitions.** Phase 6 (final) delivered cross-department workflows, proactive monitoring, business KPIs, governed autonomy, continuous evaluation and advanced coordination. Per the user's direction for this and all remaining phases: mature OSS is used as dependencies (now also HF `datasets` Apache-2.0 — see ARCHITECTURE.md licence table), never vendored or claimed as ours; and per the widened rule, the **best of the best** tools are used whether open or closed — open-source first where genuinely best, closed/paid (Claude, Gemini, Ergo/Bedrock) as optional providers behind the router, never hard-required; shipping a working product ASAP takes priority over perfection, with honest fallbacks when a library cannot run here.
+- **§17 Development rules** — Followed: repo inspected first (greenfield), no mock core data, no dead buttons, no secrets in code, env-based config, structured logs, error handling, README maintained.
+- **§18 Deliverables** — See table above.
+- **§19 Acceptance criteria** — Fully: **60-step flow passes** (53 Phases 1–5 + 7 Phase 6: cross-department retention workflow 6/6, 15/15 agents, monitor → alert task, KPIs from real data, policy flip auto → approval, challenge flags unsupported claim, eval loop records 5 new runs); cross-tenant denial verified at every phase.
+- **§20 Final product standard** — Shipped as the Phase 6 final release: accuracy (cited, verified, challenged answers), speed (local-first routing, parallel steps), security (tenant isolation, vault, approval gates, injection defence), reliability (workers, retries, DLQ, checkpoints), explainability (decisions, evidence, timelines, eval history), cost efficiency (router cost/latency estimates, local-first), ease of use (12 nav areas + Decisions/Memory/Workflows/Analytics), scalability (worker + Celery prod paths, Postgres/pgvector DDL), maintainability (modular app, migrations, docs). Scale to thousands of employees still needs the items listed under Known limitations (live integrations, SSO/MFA, neural embeddings, load testing).
+
+## Known limitations
+
+1. Default answers are extractive, not generative — quality depends on document coverage.
+2. Entity extraction is regex-based (Phase 2); expect misses/false positives. spaCy was not installed (same torch/size problem as sentence-transformers).
+3. **Embeddings are the hashed TF-IDF fallback, not MiniLM.** `sentence-transformers` was attempted twice: first install failed with `ENOSPC` (pip used /tmp, a 512 MB tmpfs); the retry with `TMPDIR` on the home disk was still downloading torch after ~35 min and was stopped so it could not mutate the venv mid-verification. The code auto-switches to MiniLM when installed and re-indexes stored vectors on backend change; until then semantic quality is below MiniLM and unrelated queries can score ~0.03 by hash collision (mitigated by the 0.05 relevance floor and 1024-d space).
+4. Training adapter needs ≥4 labelled examples across ≥2 labels.
+5. Background workers: the in-process worker runs and is tested here; the Celery worker needs Redis (docker-compose provides it) and was NOT run here — no Redis server on this VM.
+6. SQLite FTS5 ranking is used in dev/test; Postgres uses GIN tsvector + pgvector `vector(384)` (migrations/002) — the pgvector index has NOT been exercised here (no Postgres on this VM).
+7. Email: without SMTP_* configured, send_email writes to the tenant outbox only and is labelled as such — it is NOT sent to the recipient. `transfer_money` / `change_permissions` are never executed in Phase 3.
+8. No git repo was initialised in this delivery (no remote configured; nothing pushed).
+
+## Phase 4 notes / known limitations (added)
+
+9. **Live integrations are untested against live services.** The 4 connectors
+   use real OAuth flows and real REST parsing, but no Google/Microsoft/Slack/
+   GitHub credentials exist on this VM, so no live call has ever been made.
+   To go live a user must create OAuth apps, set OAUTH_REDIRECT_BASE to the
+   public URL, register `.../api/v1/webhooks/oauth/{provider}/callback`, and
+   complete OAuth in the UI. Until then every status is honestly
+   disconnected/not_configured.
+10. Webhook events are stored tenant-less (audit only) until a workspace maps
+    a Slack team / GitHub org to itself — the signature is verified, but the
+    event is not yet routed into a tenant's knowledge base.
+11. `cryptography` was downgraded 51.0.0 → 50.0.2 by the google-auth install
+    (requirements.txt pinned to the installed version); Fernet behaviour is
+    unchanged and the vault tests pass.
+12. msal emits a DeprecationWarning (`get_authorization_request_url` →
+    `initiate_auth_code_flow`); the current call still works and is kept
+    for now.
+## Phase 5 notes / known limitations (added)
+
+14. **RAG recall@k is None when there are no document-sourced examples.**
+    The held-out labelled examples in the sample data are `source_document:
+    "labelled"`, so there is no retrievable source chunk to check against;
+    the eval reports this honestly (`evaluated: 0`) instead of inventing a
+    recall number. With document-sourced examples it is measured for real.
+15. **HF LoRA was attempted, not installed.** Pip `--dry-run` 2026-12-05
+    resolved transformers 5.26.0 / peft 0.22.0 / torch 2.15.0 + ~30 CUDA
+    packages (several GB); no GPU on this VM. The `hf_lora` job type is
+    defined and fails honestly. HF `datasets` (5.2.0, no torch dependency)
+    DID install and is used for eval-set handling.
+16. **Best-of-best providers are registered, not run here.** Claude and
+    Gemini are in the catalog and the router's best-first chain, but no
+    API keys exist on this VM, so no call to either has ever been made.
+    Their `complete()` implementations are real httpx calls to the
+    vendors' APIs (Anthropic Messages API, Gemini generateContent) and
+    will only run when a key is configured.
+17. **Adapter accuracy on the tiny sample set is modest** (0.6667 accuracy,
+    macro-F1 0.5556, pricing F1 0.0 on 3 test examples) — that is a real
+    measurement on 8 labelled examples, not a claim of a good model. More
+    labelled data is what improves it.
+18. **Startup is slower with the heavier imports** (datasets/pandas):
+    uvicorn took ~15s to reach "Application startup complete" in the
+    live-boot check (vs a few seconds before). Tests are unaffected.
+19. Live HTTP checks on this VM must bypass the sandbox egress proxy
+    (httpx `trust_env=False` / `NO_PROXY`); curl to localhost fails here
+    for proxy reasons, not because the app is down.
+
+## Phase 6 notes / known limitations (added — FINAL)
+
+17. **Workflows run synchronously over HTTP in this release.** A
+    retention workflow takes seconds on the sample data; a long workflow
+    over a large tenant should be enqueued as a `workflow_run` worker job
+    (the dispatch kind exists and is tested) rather than run inline.
+18. **KPIs are computed from uploaded CSVs/memos only.** No live CRM,
+    accounting or support-system feed exists until those connectors are
+    built; with no usable data the KPI endpoint returns an empty list and
+    an explicit note, never invented numbers. Monthly revenue trend needs
+    dated invoice rows spanning 2+ months; the sample data spans Sep–Nov
+    2026.
+19. **Monitors are hourly/daily via APScheduler + worker jobs**, and the
+    scheduler is only started by the app entrypoint — in tests monitors are
+    run on demand. The eval loop re-runs the 5-task router harness; it
+    does not re-train anything and never applies recommendations.
+20. **No new third-party dependencies in Phase 6.** It composes Phases
+    1–5 (LangGraph, Celery, tenacity, google/msal/slack/PyGithub, HF
+    `datasets`, scikit-learn). Best-of-best closed providers (Claude,
+    Gemini, Ergo/Bedrock) remain optional behind the router, never
+    hard-required, never called without keys.
