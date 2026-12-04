@@ -42,6 +42,19 @@ def get_workspace(workspace_id: str, user: User = Depends(security.get_current_u
                         description=ws.description, role=m.role)
 
 
+@router.get("/{workspace_id}/members")
+def list_members(workspace_id: str, user: User = Depends(security.get_current_user),
+                 db: Session = Depends(get_db)):
+    """List workspace members (any member may view; emails are workspace-internal)."""
+    security.require_membership(workspace_id, user, db)
+    rows = (db.query(Membership, User).join(User, User.id == Membership.user_id)
+            .filter(Membership.workspace_id == workspace_id)
+            .order_by(Membership.created_at).all())
+    return [{"user_id": u.id, "email": u.email, "full_name": u.full_name,
+             "role": m.role, "joined_at": m.created_at.isoformat()}
+            for m, u in rows]
+
+
 @router.post("/{workspace_id}/members", status_code=201)
 def invite_member(workspace_id: str, data: MemberIn,
                   user: User = Depends(security.get_current_user), db: Session = Depends(get_db)):
