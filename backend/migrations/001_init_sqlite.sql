@@ -1,0 +1,4 @@
+-- SQLite dev/test schema is created by SQLAlchemy (Base.metadata.create_all)
+-- plus the FTS5 virtual table in app/database.py (_ensure_fts).
+-- This file documents that intent; nothing to run manually.
+--   CREATE VIRTUAL TABLE IF NOT EXISTS chunk_fts USING fts5(chunk_id UNINDEXED, text);
