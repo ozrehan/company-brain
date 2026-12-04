@@ -1,0 +1,70 @@
+fastapi==0.165.1
+uvicorn==0.55.0
+sqlalchemy==2.1.9
+pydantic==2.14.4
+python-jose[cryptography]==3.5.0
+bcrypt==5.1.0
+python-multipart==0.0.34
+pypdf==7.2.0
+python-docx==1.2.0
+openpyxl==3.1.5
+scikit-learn==1.9.1
+numpy==2.5.5
+httpx==0.29.0
+pytest==9.2.0
+email-validator==2.2.0
+cryptography==50.0.2
+psycopg[binary]==3.2.10  # PostgreSQL driver (prod); SQLite is used for dev/test
+# Optional: only needed for the AWS Bedrock provider
+# boto3>=1.40
+# Production database driver (Postgres):
+# psycopg[binary]>=3.2
+# Optional (Phase 2): real neural embeddings — sentence-transformers
+# (all-MiniLM-L6-v2, 384-d). NOT installed by default: it pulls torch
+# (~2 GB) and needs >512 MB of temp space during install (this VM's /tmp
+# is a 512 MB tmpfs — set TMPDIR to a large disk first, e.g.
+# TMPDIR=$HOME/workspace/company-brain/.pip-tmp pip install --no-cache-dir
+# sentence-transformers). An install was attempted here twice: once it
+# failed with ENOSPC in /tmp, once the torch download was still running
+# after ~35 min and was stopped. Without it the backend uses the
+# deterministic hashed-TF-IDF embedding (1024-d) documented in
+# app/embeddings.py — retrieval, RRF and incremental indexing all work
+# with either backend, and the active one is reported in /models/catalog.
+# sentence-transformers>=3.0
+# Phase 3 (OSS, used as dependencies — see ARCHITECTURE.md):
+# - LangGraph: orchestration state machine (plan -> execute -> verify -> escalate -> finish)
+# - Celery + Redis: production background-worker path (in-process worker runs here;
+#   no Redis server on this VM, so Celery is wired but not the tested path)
+# - APScheduler: scheduled checks (e.g. retention check) that enqueue worker jobs
+langgraph>=0.6
+celery>=5.5
+redis>=5.0
+apscheduler>=3.11
+# Phase 4 (OSS, used as dependencies — see ARCHITECTURE.md):
+# - google-api-python-client + google-auth-oauthlib: Google OAuth flow
+#   (Flow.authorization_url / fetch_token) + Gmail/Drive REST via httpx
+# - msal: Microsoft 365 token exchange (ConfidentialClientApplication)
+# - slack-sdk: Slack WebClient (auth.test, chat.postMessage)
+# - PyGithub: GitHub verify (Github.get_user)
+# - tenacity: retry with exponential backoff on 429/5xx in connectors
+# Sync parsing itself is httpx REST so it is testable via MockTransport;
+# the SDKs own the flows above. cryptography was downgraded 51.0.0 ->
+# 50.0.2 by the google-auth install; Fernet behaviour is unchanged.
+tenacity>=9.0
+google-api-python-client>=2.200
+google-auth-oauthlib>=1.5
+msal>=1.30
+slack-sdk>=3.30
+PyGithub>=2.0
+# Phase 5 (OSS, used as dependencies — see ARCHITECTURE.md):
+# - datasets (HF, Apache-2.0): dataset loading / Arrow-backed tables for
+#   training eval sets. Installed and used by scripts/eval_training.py
+#   (via the API) and app/training.py quality reporting where tabular.
+#   No torch dependency — installs cleanly on CPU.
+# - transformers + peft (HF LoRA): ATTEMPTED 2026-12-05. pip --dry-run
+#   resolved transformers 5.26.0 / peft 0.22.0 / torch 2.15.0 + ~30
+#   nvidia CUDA packages (several GB); no GPU on this VM, so NOT
+#   installed. The hf_lora job type is defined and fails honestly
+#   without them; install on a GPU machine to enable it.
+#   transformers>=4.40 / peft>=0.10 (NOT installed here — see above)
+datasets>=3.0
