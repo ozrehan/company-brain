@@ -1,4 +1,4 @@
-# Company Brain — Autonomous Enterprise AI Operating System (Phase 6 — FINAL)
+# Company Brain — Autonomous Enterprise AI Operating System (Phase 7 — professional polish)
 
 An AI operating system for businesses: upload company documents, and the
 Company Brain indexes them, answers questions with citations, delegates
@@ -17,7 +17,7 @@ company profile that Brain answers cite.
 
 - **Website:** https://company-brain-frontend.onrender.com
 - **API:** https://company-brain-backend-w77j.onrender.com
-  (`GET /health` → `{"status":"ok","service":"company-brain","version":"0.6.0"}`)
+  (`GET /health` → `{"status":"ok","service":"company-brain","version":"0.7.0"}`)
 - **Repo:** https://github.com/ozrehan/company-brain
 
 Live-verified 2026-12-05: register → workspace → upload → cited answer,
