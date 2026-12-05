@@ -166,7 +166,7 @@ export default function Home() {
                 <SectionHeading title="Recent documents" href="/knowledge" linkLabel="All documents" />
                 {docs.length === 0 ? <p className="text-sm text-muted">No documents uploaded yet. Upload company documents in Company Knowledge.</p> : (
                   <ul className="text-sm">
-                    {docs.slice(0, 5).map((d) => <li key={d.id} className="border-b border-line py-2.5 flex justify-between"><span>{d.filename}</span><span className="text-muted">{d.chunks} sections · {new Date(d.created_at).toLocaleDateString()}</span></li>)}
+                    {docs.slice(0, 5).map((d) => <li key={d.id} className="border-b border-line py-2.5 flex justify-between"><span>{d.filename}</span><span className="text-muted">{`${d.chunks} section${d.chunks === 1 ? "" : "s"}`} · {new Date(d.created_at).toLocaleDateString()}</span></li>)}
                   </ul>
                 )}
               </section>
