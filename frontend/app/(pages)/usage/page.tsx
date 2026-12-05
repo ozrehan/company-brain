@@ -21,7 +21,7 @@ export default function UsagePage() {
 
   async function load() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try {
       const [m, e] = await Promise.all([
         api<Metrics>(`/api/v1/workspaces/${ws}/admin/metrics`),
