@@ -17,6 +17,23 @@ export function getWorkspaceId(): string | null {
 export function setWorkspaceId(id: string) {
   localStorage.setItem("cb_workspace", id);
 }
+export function clearWorkspaceId() {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem("cb_workspace");
+}
+/** Pick the stored workspace if it is still one of the user's spaces,
+ * otherwise fall back to their first space (and remember it). Returns
+ * null only when the user has no spaces at all. */
+export function resolveWorkspaceId(workspaces: Workspace[]): string | null {
+  if (typeof window === "undefined") return null;
+  const stored = localStorage.getItem("cb_workspace");
+  if (stored && workspaces.some((w) => w.id === stored)) return stored;
+  if (workspaces.length > 0) {
+    localStorage.setItem("cb_workspace", workspaces[0].id);
+    return workspaces[0].id;
+  }
+  return null;
+}
 
 export class ApiError extends Error {
   status: number;
