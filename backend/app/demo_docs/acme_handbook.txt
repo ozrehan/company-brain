@@ -1,0 +1,24 @@
+Acme Corp — Employee Handbook (excerpt) [SAMPLE DOCUMENT FOR TESTING]
+
+Acme Corp is a software company that sells Acme CRM, a customer relationship
+management product for small and mid-size businesses. The company makes money
+from monthly subscriptions to Acme CRM, priced in three tiers.
+
+The company has four departments: Engineering, Sales, Support, and Finance.
+The Head of Engineering is Priya Sharma. The Head of Sales is Marcus Lee.
+The Head of Support is Dana Cole. The Head of Finance is Tom Becker.
+
+Working hours are 9:00 to 17:30, Monday to Friday. Employees get 20 days of
+paid annual leave per year, plus public holidays. Remote work is allowed up
+to two days per week with manager approval.
+
+All employees must complete security training within 30 days of joining.
+Passwords must be at least 12 characters and must not be shared. Customer
+data must never be copied to personal devices.
+
+Expense claims over $500 require approval from the Head of Finance.
+Travel expenses must be submitted within 14 days of the trip.
+
+Acme Corp's mission is to make customer relationships simple for growing
+businesses. The company's top priority for this year is improving customer
+retention.
