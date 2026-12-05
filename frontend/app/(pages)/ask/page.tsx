@@ -1,5 +1,5 @@
 "use client";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api, getWorkspaceId, type AskResult, type ConversationDetail, type ConversationItem } from "@/lib/api";
 import CitationList from "@/components/CitationList";
@@ -31,6 +31,9 @@ function AskPageInner() {
   const [activeConv, setActiveConv] = useState<ConversationDetail | null>(null);
   const [historyLoading, setHistoryLoading] = useState(true);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  // Guard so a ?q= landing auto-submits exactly once (StrictMode mounts
+  // effects twice in dev; without this the question would be asked twice).
+  const autoAskedRef = useRef(false);
 
   async function loadHistory() {
     const ws = getWorkspaceId();
@@ -40,10 +43,17 @@ function AskPageInner() {
     finally { setHistoryLoading(false); }
   }
   useEffect(() => { loadHistory(); }, []);
-  // Prefill from a link such as Knowledge → "Ask about this" (?q=...).
+  // Prefill from a link such as Dashboard or Knowledge → "Ask about this"
+  // (?q=...) — and submit it straight away. Before this fix the question
+  // landed prefilled but unasked ("No conversations yet") and the user had
+  // to click Ask a second time. (Phase 10c nit 2.) The question is passed
+  // explicitly because setQ has not re-rendered yet at this point.
   useEffect(() => {
     const preset = searchParams.get("q");
-    if (preset) setQ(preset);
+    if (!preset || autoAskedRef.current) return;
+    autoAskedRef.current = true;
+    setQ(preset);
+    void ask(preset);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -60,14 +70,15 @@ function AskPageInner() {
     setConversationId(null); setActiveConv(null); setResult(null); setQ("");
   }
 
-  async function ask() {
+  async function ask(question?: string) {
     const ws = getWorkspaceId();
     if (!ws) { setError("Pick your company space first (top bar)."); return; }
-    if (!q.trim()) return;
+    const text = (question ?? q).trim();
+    if (!text) return;
     setLoading(true); setError(null);
     try {
       const r = await api<AskResult>(`/api/v1/workspaces/${ws}/brain/ask`, {
-        method: "POST", body: JSON.stringify({ question: q, conversation_id: conversationId }),
+        method: "POST", body: JSON.stringify({ question: text, conversation_id: conversationId }),
       });
       setResult(r);
       setConversationId(r.conversation_id);
@@ -91,7 +102,7 @@ function AskPageInner() {
       <div className="flex gap-2">
         <input className="flex-1 !rounded-full !px-5 !py-3" value={q} onChange={(e) => setQ(e.target.value)}
           placeholder="Ask about your company…" aria-label="Ask a question" onKeyDown={(e) => { if (e.key === "Enter") ask(); }} />
-        <button onClick={ask} disabled={loading || !q.trim()} className="btn-primary disabled:opacity-50">Ask</button>
+        <button onClick={() => ask()} disabled={loading || !q.trim()} className="btn-primary disabled:opacity-50">Ask</button>
       </div>
       {loading && <LoadingSkeleton rows={2} />}
       {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
