@@ -5,10 +5,19 @@ export function getToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem("cb_token");
 }
+/** Tell every mounted component (e.g. the Topbar) that the signed-in
+ * account or the selected company space just changed, so they re-load
+ * instead of showing stale "not signed in / no space" state until a
+ * full page reload. localStorage alone fires no event in this tab. */
+export function emitAuthChange() {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent("cb-auth-changed"));
+}
 export function setToken(t: string | null) {
   if (typeof window === "undefined") return;
   if (t) localStorage.setItem("cb_token", t);
   else localStorage.removeItem("cb_token");
+  emitAuthChange();
 }
 export function getWorkspaceId(): string | null {
   if (typeof window === "undefined") return null;
@@ -16,10 +25,12 @@ export function getWorkspaceId(): string | null {
 }
 export function setWorkspaceId(id: string) {
   localStorage.setItem("cb_workspace", id);
+  emitAuthChange();
 }
 export function clearWorkspaceId() {
   if (typeof window === "undefined") return;
   localStorage.removeItem("cb_workspace");
+  emitAuthChange();
 }
 /** Pick the stored workspace if it is still one of the user's spaces,
  * otherwise fall back to their first space (and remember it). Returns
