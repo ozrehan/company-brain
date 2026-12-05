@@ -30,6 +30,9 @@ class User(Base):
     full_name = Column(String, nullable=False)
     password_hash = Column(String, nullable=False)
     is_active = Column(Boolean, default=True)
+    # Demo sessions (POST /api/v1/auth/demo): short-lived, no password
+    # login, scoped to exactly one demo workspace. See app/demo.py.
+    is_demo = Column(Boolean, default=False)
     created_at = Column(DateTime, default=_now)
     memberships = relationship("Membership", back_populates="user")
 
@@ -42,6 +45,10 @@ class Workspace(Base):
     industry = Column(String, nullable=True)
     description = Column(Text, nullable=True)
     created_by = Column(String, ForeignKey("users.id"), nullable=False)
+    # True only for demo workspaces (POST /api/v1/auth/demo). A demo
+    # workspace is tenant-isolated like any other; the flag only labels
+    # it in the UI and lets the demo endpoint find/rate-limit them.
+    is_demo = Column(Boolean, default=False)
     created_at = Column(DateTime, default=_now)
     memberships = relationship("Membership", back_populates="workspace")
 
