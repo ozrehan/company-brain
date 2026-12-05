@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId } from "@/lib/api";
 import { HelpHint, Term, humanize, titleCase } from "@/components/plain";
+import { PageHeader, SectionHeading, StatCard } from "@/components/ui";
 
 interface ProviderInfo { provider: string; model: string; configured: boolean; profile: { cost: number; latency_ms: number; max_context: number; strength: number }; }
 
@@ -55,8 +56,12 @@ export default function ModelsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">AI Models</h1>
-      <p className="text-sm text-muted">Which <Term term="Model">AI engine</Term> answers you, and why. The Brain picks one for each job based on how hard the job is, how private the data is, and what is set up. Private data always stays on the built-in model on this server.</p>
+      <PageHeader eyebrow="Admin" title="AI Models" intro="Which AI engine answers you, and why. The Brain picks one per job — by difficulty, privacy, and what is set up. Private data always stays on the built-in model on this server." />
+      <div className="grid grid-cols-3 gap-3">
+        <StatCard label="AI engines listed" value={`${providers.length}`} />
+        <StatCard label="Ready to use now" value={`${providers.filter((p) => p.configured).length}`} sub="The rest need your company's key" />
+        <StatCard label="Choices recorded" value={`${decisions.length}`} sub="Recent routing decisions" />
+      </div>
       <HelpHint title="Do I need to understand this page?">
         <p>No. Most people never need it. It matters only when your company wants to use an outside AI (such as Claude or Gemini) — that needs an admin to add the company&apos;s key for it.</p>
       </HelpHint>
@@ -71,9 +76,9 @@ export default function ModelsPage() {
           </div>
         ))}
       </div>
-      <div className="border border-line rounded-lg p-4 bg-white">
-        <h2 className="font-medium mb-3">Try it: which AI would handle this job?</h2>
-        <p className="text-sm text-muted mb-3">Pick a kind of job, how hard it is, and how private the data is — and see which AI the Brain would choose, and why.</p>
+      <div className="card p-5">
+        <SectionHeading title="Try it: which AI would handle this job?" />
+        <p className="text-sm text-muted -mt-1 mb-3">Pick a kind of job, how hard it is, and how private the data is — and see which AI the Brain would choose, and why.</p>
         <div className="flex flex-wrap gap-2">
           <select value={taskType} onChange={(e) => setTaskType(e.target.value)}>
             <option value="qa">Q&amp;A</option><option value="classification">Classification</option>
@@ -98,8 +103,8 @@ export default function ModelsPage() {
       </div>
       {catalog.length > 0 && (
         <div>
-          <h2 className="font-medium mb-2">All AI models the Brain knows about</h2>
-          <p className="text-sm text-muted mb-2">Every model is listed here, but only the ones marked “Ready to use” can actually run. Amazon Ergo (launched 1 Dec 2026) needs your company&apos;s Amazon Bedrock details and cannot run on this server.</p>
+          <SectionHeading title="All AI models the Brain knows about" />
+          <p className="text-sm text-muted -mt-1 mb-2">Every model is listed here, but only the ones marked “Ready to use” can actually run. Amazon Ergo needs your company&apos;s Amazon Bedrock details and cannot run on this server.</p>
           <div className="space-y-2">
             {catalog.map((c) => (
               <div key={c.family} className="border border-line rounded-lg p-3 bg-white text-sm">
@@ -112,7 +117,7 @@ export default function ModelsPage() {
       )}
       {decisions.length > 0 && (
         <div>
-          <h2 className="font-medium mb-2">Recent choices the Brain made</h2>
+          <SectionHeading title="Recent choices the Brain made" />
           <div className="space-y-2">
             {decisions.slice(0, 10).map((d, i) => {
               const r = d as Record<string, unknown>;
@@ -126,9 +131,9 @@ export default function ModelsPage() {
           </div>
         </div>
       )}
-      <div className="border border-line rounded-lg p-4 bg-white">
-        <h2 className="font-medium mb-2">Test: does the Brain pick the right AI?</h2>
-        <p className="text-sm text-muted mb-3">The same five jobs (sorting, pulling out facts, analysis, writing code, handling private data) are tried against each available AI and scored on your own jobs — never on anyone else&apos;s marketing numbers. “Right” means it picked the expected AI and the answer worked.</p>
+      <div className="card p-5">
+        <SectionHeading title="Test: does the Brain pick the right AI?" />
+        <p className="text-sm text-muted -mt-1 mb-3">Five jobs are tried against each available AI and scored on your own jobs — never on anyone else&apos;s marketing numbers. “Right” means it picked the expected AI and the answer worked.</p>
         <button onClick={runEval} disabled={evalRunning} className="bg-ink text-white text-sm px-3 py-1.5 rounded-md disabled:opacity-50">{evalRunning ? "Running…" : "Run the test"}</button>
         {evalMsg && <p className="text-sm mt-2">{evalMsg}</p>}
         {evalRuns.length > 0 && (
