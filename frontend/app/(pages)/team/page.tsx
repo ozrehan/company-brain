@@ -22,7 +22,7 @@ export default function TeamPage() {
 
   async function load() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try {
       const [m, wss] = await Promise.all([
         api<MemberItem[]>(`/api/v1/workspaces/${ws}/members`),
