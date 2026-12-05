@@ -13,7 +13,7 @@ export default function SecurityPage() {
 
   async function load() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try {
       const [a, au] = await Promise.all([
         api<ApprovalItem[]>(`/api/v1/workspaces/${ws}/admin/approvals`),
@@ -28,7 +28,7 @@ export default function SecurityPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Security &amp; Governance</h1>
-      <p className="text-sm text-muted">Approvals and the append-only audit log for this workspace. Only admins can view this page&apos;s data; viewers get a 404.</p>
+      <p className="text-sm text-muted">Who approved what, and the permanent record of everything that happened. Only admins can see this page — other roles see a “not allowed” message.</p>
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       <section>
