@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, getToken, getWorkspaceId, type DocumentItem } from "@/lib/api";
 import { HelpHint, statusWords } from "@/components/plain";
+import { PageHeader, SectionHeading, StatCard } from "@/components/ui";
 
 export default function KnowledgePage() {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
@@ -71,15 +72,17 @@ export default function KnowledgePage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Company Knowledge</h1>
-      <p className="text-sm text-muted">All of your company&apos;s documents in one place. The Brain reads them so it can answer questions about your company — nothing here is shared outside your company space.</p>
+      <PageHeader eyebrow="Knowledge" title="Company Knowledge" intro="Every document the Brain can answer from. Upload a file and it becomes searchable — nothing here is shared outside your company space."
+        actions={<><input ref={fileRef} type="file" accept=".txt,.md,.csv,.pdf,.docx,.xlsx" onChange={onUpload} className="hidden" />
+        <button onClick={() => fileRef.current?.click()} disabled={uploading} className="btn-primary disabled:opacity-50">{uploading ? "Uploading…" : "Upload document"}</button></>} />
+      <div className="grid grid-cols-3 gap-3">
+        <StatCard label="Documents" value={`${docs.length}`} />
+        <StatCard label="Searchable sections" value={`${docs.reduce((n, d) => n + d.chunks, 0)}`} />
+        <StatCard label="Flagged for personal details" value={`${docs.filter((d) => d.pii_flagged).length}`} sub="Check before sharing" />
+      </div>
       <HelpHint title="How documents work" href="/help#upload">
         <p>Upload a file (text, Word, Excel, CSV or PDF). The Brain reads it and splits it into searchable sections. When it says “Ready to search”, you can ask about it.</p>
       </HelpHint>
-      <div>
-        <input ref={fileRef} type="file" accept=".txt,.md,.csv,.pdf,.docx,.xlsx" onChange={onUpload} className="hidden" />
-        <button onClick={() => fileRef.current?.click()} disabled={uploading} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">{uploading ? "Uploading…" : "Upload document"}</button>
-      </div>
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       {!loading && docs.length === 0 && !error && <p className="text-sm text-muted">No documents yet. Upload the first one above.</p>}
@@ -89,15 +92,16 @@ export default function KnowledgePage() {
       {docs.length > 0 && visibleDocs.length === 0 && <p className="text-sm text-muted">No documents match “{filter}”.</p>}
       <div className="space-y-2">
         {visibleDocs.map((d) => (
-          <div key={d.id} className="border border-line rounded-lg p-4 bg-white flex justify-between items-center gap-3">
-            <div>
-              <div className="font-medium text-sm">{d.filename}</div>
-              <div className="text-xs text-muted">Added {new Date(d.created_at).toLocaleDateString()} · {d.chunks} sections · {(d.size_bytes / 1024).toFixed(1)} KB · {statusWords(d.status)}{d.pii_flagged ? ` · Contains personal details (${d.pii_types.join(", ")}) — flagged so you can check it before sharing` : ""}</div>
+          <div key={d.id} className="card p-4 flex justify-between items-center gap-3">
+            <div className="min-w-0">
+              <div className="font-medium text-sm truncate">{d.filename}</div>
+              <div className="text-xs text-muted mt-0.5">Added {new Date(d.created_at).toLocaleDateString()} · {d.chunks} sections · {(d.size_bytes / 1024).toFixed(1)} KB · {statusWords(d.status)}</div>
+              {d.pii_flagged && <div className="text-xs mt-1"><span className="px-2 py-0.5 rounded-full bg-neutral-100">Contains personal details ({d.pii_types.join(", ")}) — check before sharing</span></div>}
             </div>
-            <div className="flex gap-2">
-              <button onClick={() => viewDoc(d)} className="border border-line text-sm px-3 py-1.5 rounded-md">View</button>
-              <Link href={`/ask?q=${encodeURIComponent(`Summarize ${d.filename} and list its key points`)}`} className="border border-line text-sm px-3 py-1.5 rounded-md">Ask about this</Link>
-              <button onClick={() => removeDoc(d)} className="border border-line text-sm px-3 py-1.5 rounded-md">Delete</button>
+            <div className="flex gap-2 shrink-0">
+              <button onClick={() => viewDoc(d)} className="btn-secondary !px-3 !py-1.5">View</button>
+              <Link href={`/ask?q=${encodeURIComponent(`Summarize ${d.filename} and list its key points`)}`} className="btn-secondary !px-3 !py-1.5">Ask about this</Link>
+              <button onClick={() => removeDoc(d)} className="btn-secondary !px-3 !py-1.5">Delete</button>
             </div>
           </div>
         ))}
@@ -108,9 +112,9 @@ export default function KnowledgePage() {
           <pre className="text-sm whitespace-pre-wrap text-neutral-700 max-h-96 overflow-auto">{detail}</pre>
         </div>
       )}
-      <div className="border border-line rounded-lg p-4 bg-white space-y-3">
-        <h2 className="font-medium">Check how search works</h2>
-        <p className="text-sm text-muted">Ask a question here to see which passages the Brain would use to answer it — a quick way to check whether the right documents are uploaded.</p>
+      <div className="card p-5 space-y-3">
+        <SectionHeading title="Check how search works" />
+        <p className="text-sm text-muted -mt-1">Ask a question here to see which passages the Brain would use to answer it — a quick way to check whether the right documents are uploaded.</p>
         <div className="flex gap-2">
           <input className="flex-1" value={testQ} onChange={(e) => setTestQ(e.target.value)} placeholder="Why did customer retention drop?" onKeyDown={(e) => { if (e.key === "Enter") testRetrieval(); }} />
           <button onClick={testRetrieval} disabled={testing} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">{testing ? "Searching…" : "Search"}</button>
