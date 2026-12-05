@@ -88,9 +88,9 @@ function AskPageInner() {
       </div>
 
       <div className="flex gap-2">
-        <input className="flex-1" value={q} onChange={(e) => setQ(e.target.value)}
+        <input className="flex-1 !rounded-full !px-5 !py-3" value={q} onChange={(e) => setQ(e.target.value)}
           placeholder="Ask about your company…" aria-label="Ask a question" onKeyDown={(e) => { if (e.key === "Enter") ask(); }} />
-        <button onClick={ask} disabled={loading || !q.trim()} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">Ask</button>
+        <button onClick={ask} disabled={loading || !q.trim()} className="btn-primary disabled:opacity-50">Ask</button>
       </div>
       {loading && <LoadingSkeleton rows={2} />}
       {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
@@ -109,9 +109,12 @@ function AskPageInner() {
       </HelpHint>
       {result && (
         <div className="space-y-4">
-          <div className="border border-line rounded-lg p-4 bg-white">
-            <div className="text-xs text-muted mb-2">{result.provider === "local" ? "Answered by the built-in Brain on this server — your documents never left the company." : `Answered by ${result.provider} (${result.model}).`}</div>
-            <p className="text-sm whitespace-pre-wrap">{result.answer}</p>
+          <div className="card p-5 bg-white">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3 mb-3">
+              <span className="eyebrow">Answer · {result.citations.length} source{result.citations.length === 1 ? "" : "s"}</span>
+              <span className="text-xs text-muted">{result.provider === "local" ? "Answered by the built-in Brain on this server — your documents never left the company." : `Answered by ${result.provider} (${result.model}).`}</span>
+            </div>
+            <p className="text-base leading-relaxed whitespace-pre-wrap">{result.answer}</p>
           </div>
           <div>
             <h2 className="font-medium mb-2">Sources — click a number to see the exact passage</h2>
