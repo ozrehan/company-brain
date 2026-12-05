@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, clearWorkspaceId, getToken, getWorkspaceId, setToken, type Workspace } from "@/lib/api";
+import { PageHeader, SectionHeading } from "@/components/ui";
 
 interface Policy { auto_approve_low_risk: boolean; auto_approve_medium_risk: boolean; allow_draft_email: boolean; allow_external_send: boolean; max_agent_steps: number; }
 
@@ -63,8 +64,16 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-      <p className="text-sm text-muted">Your company space, your colleagues, and the rules for what the Brain may do on its own. Roles: Viewer can only read · Member can ask, upload and give jobs · Admin can also invite people, approve, and change these rules.</p>
+      <PageHeader eyebrow="Admin" title="Settings" intro="Your company space, your colleagues, and the rules for what the Brain may do on its own." />
+      <div className="grid md:grid-cols-3 gap-3">
+        {[
+          ["Viewer", "Can only read."],
+          ["Member", "Can ask, upload and give jobs."],
+          ["Admin", "Can also invite people, approve, and change these rules."],
+        ].map(([r, d]) => (
+          <div key={r} className="card p-4"><div className="font-medium text-sm">{r}</div><p className="text-sm text-muted mt-1">{d}</p></div>
+        ))}
+      </div>
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       {workspaces.map((w) => (
