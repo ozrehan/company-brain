@@ -21,7 +21,7 @@ def create_workspace(data: WorkspaceIn, user: User = Depends(security.get_curren
     db.commit()
     audit(db, "workspace.create", tenant_id=ws.id, user_id=user.id, detail={"name": ws.name})
     return WorkspaceOut(id=ws.id, name=ws.name, industry=ws.industry,
-                        description=ws.description, role="owner")
+                        description=ws.description, role="owner", is_demo=bool(ws.is_demo))
 
 
 @router.get("", response_model=list[WorkspaceOut])
@@ -30,7 +30,7 @@ def list_workspaces(user: User = Depends(security.get_current_user), db: Session
         Workspace, Workspace.id == Membership.workspace_id).filter(
         Membership.user_id == user.id).all()
     return [WorkspaceOut(id=w.id, name=w.name, industry=w.industry,
-                         description=w.description, role=m.role) for m, w in rows]
+                         description=w.description, role=m.role, is_demo=bool(w.is_demo)) for m, w in rows]
 
 
 @router.get("/{workspace_id}", response_model=WorkspaceOut)
@@ -39,7 +39,7 @@ def get_workspace(workspace_id: str, user: User = Depends(security.get_current_u
     m = security.require_membership(workspace_id, user, db)
     ws = db.query(Workspace).filter(Workspace.id == workspace_id).first()
     return WorkspaceOut(id=ws.id, name=ws.name, industry=ws.industry,
-                        description=ws.description, role=m.role)
+                        description=ws.description, role=m.role, is_demo=bool(ws.is_demo))
 
 
 @router.get("/{workspace_id}/members")
