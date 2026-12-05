@@ -1,9 +1,56 @@
-# Implementation Status — Phase 8 release (plain language for ordinary employees)
+# Implementation Status — Phase 8b release (signup + workspace selection FIXED)
 
 Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
-**pytest: 154 passed (unchanged — Phase 8 is frontend-only, no backend behaviour changed except the version bump to 0.8.0). E2E acceptance: 60/60 steps
-passed (53 + 7 Phase 6). Router eval (`scripts/eval_router.py`): 5/5 tasks,
-mean accuracy 1.00. Frontend `npm run build`: succeeds (23 routes, was 22).**
+**pytest: 156 passed (154 Phase 8 baseline + 2 new first-run flow tests).
+E2E acceptance: 60/60 steps passed (53 + 7 Phase 6). Router eval
+(`scripts/eval_router.py`): 5/5 tasks, mean accuracy 1.00. Frontend
+`npm run build`: succeeds (23 routes).** Live API flow re-verified by curl
+against the public backend before shipping: register 201 → workspaces []
+→ create 201 → list shows it → login again still lists it → upload 201 →
+ask 200 with citations.
+
+## Phase 8b — signup + workspace selection fix (2026-12-05, v0.8.1) — URGENT
+
+Root cause (found by reproducing the live flow): the backend was NOT
+broken — register/list/create/login/upload/ask all work via the API. The
+bug was entirely in the frontend. The chosen workspace id lived ONLY in
+`localStorage` (`cb_workspace`) and was set in exactly ONE place
+(onboarding → "Create my company space"). Any path that skipped that one
+click left the user stranded: the top bar showed a disabled "Select
+workspace" with zero options, the home page showed an error, and all 47
+`getWorkspaceId()` call sites across the app were dead. Specifically:
+(1) after signing up, if the user navigated away before creating a space,
+nothing ever brought them back to create one; (2) signing IN never loaded
+or picked their existing spaces — the page still demanded a new space be
+created; (3) the top bar never auto-selected a space the user already had,
+even when `GET /workspaces` returned it; (4) no route guard existed, so
+every page rendered dead instead of redirecting to onboarding.
+
+Fix, all frontend (+ 2 backend tests locking the API contract):
+- **Topbar:** loads spaces, auto-selects the user's first space when the
+  stored one is missing/stale (one reload so pages read the right space —
+  cannot loop: after reload the stored id is valid), shows a "Create your
+  company space" button instead of a dead dropdown when there are none,
+  retries on load failure, and on 401 signs out cleanly to onboarding.
+  Sign-out now also clears the stored space (Topbar + Settings).
+- **Onboarding:** after sign-in it fetches the account's spaces — existing
+  spaces are listed with "Continue" buttons, and sign-in with a space goes
+  straight to the dashboard. Sign-up takes an optional company name and
+  finishes account + space in one click. Already-signed-in users see their
+  spaces immediately instead of being asked to sign in again.
+- **AppShell route guard:** any non-public page with no token or no space
+  redirects to onboarding; public pages are `/onboarding` and `/help`.
+- **Home:** the "no space" dead-end is now a card with a "Go to Onboarding"
+  button. `lib/api.ts` gains `clearWorkspaceId()` and `resolveWorkspaceId()`.
+- **Tests:** `tests/test_signup_workspace_flow.py` (2 tests) locks the
+  first-run API contract; backend behaviour otherwise unchanged.
+
+Honest limit: no live-browser drive was available to the fixing agent, so
+the browser flow was verified by (a) curl against the public API for every
+step of the flow, (b) confirming the shipped frontend bundle points at the
+live backend URL (not localhost), (c) `npm run build` passing, and (d)
+checking the live pages return 200 after deploy. The parent agent should
+confirm the click-through in a real browser with a fresh account.
 
 ## Phase 8 — understandable for ordinary employees (2026-12-05, v0.8.0)
 
