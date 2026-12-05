@@ -93,6 +93,30 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const isPublic = PUBLIC_PATHS.includes(pathname);
 
+  // Public pages (landing/onboarding, help) get a clean public layout:
+  // no app sidebar, no workspace topbar. Before this fix the onboarding
+  // page rendered the full app shell, so a signed-out visitor saw the
+  // sidebar plus "Loading your company space…" at the top — a dead
+  // product frame around a landing page. (Phase 10c nit 1.)
+  if (isPublic) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <header className="border-b border-line bg-white">
+          <div className="max-w-6xl w-full mx-auto px-4 md:px-6 h-14 flex items-center justify-between">
+            <a href="/onboarding" className="font-semibold tracking-tight text-lg">Company Brain</a>
+            <div className="flex items-center gap-2">
+              <a href="/help" className="text-sm border border-line rounded-md px-3 py-1.5 hover:bg-surface">Help</a>
+              <a href="/onboarding" className="text-sm border border-line rounded-md px-3 py-1.5 hover:bg-surface">Sign in</a>
+            </div>
+          </div>
+        </header>
+        <main className="p-4 md:p-6 max-w-6xl w-full mx-auto flex-1">
+          {children}
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen">
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} collapsed={collapsed} onToggleCollapse={toggleCollapsed} />
