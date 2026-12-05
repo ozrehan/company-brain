@@ -97,4 +97,4 @@ def test_catalog_has_embedding_info_and_context_limits(client):
     assert by_family["Amazon Ergo"]["status"] == "requires_credentials"
     emb = by_family["Embeddings (retrieval)"]
     assert emb["dim"] in (384, 1024)
-    assert emb["backend"] in ("sentence-transformers", "hashed-tfidf")
+    assert emb["backend"] in ("sentence-transformers", "fastembed", "hashed-tfidf")
