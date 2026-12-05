@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, getToken, getWorkspaceId, type DocumentItem } from "@/lib/api";
 import { HelpHint, statusWords } from "@/components/plain";
-import { PageHeader, SectionHeading, StatCard } from "@/components/ui";
+import { LoadingSkeleton, PageHeader, SectionHeading, StatCard } from "@/components/ui";
 
 export default function KnowledgePage() {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
@@ -75,6 +75,10 @@ export default function KnowledgePage() {
       <PageHeader eyebrow="Knowledge" title="Company Knowledge" intro="Every document the Brain can answer from. Upload a file and it becomes searchable — nothing here is shared outside your company space."
         actions={<><input ref={fileRef} type="file" accept=".txt,.md,.csv,.pdf,.docx,.xlsx" onChange={onUpload} className="hidden" />
         <button onClick={() => fileRef.current?.click()} disabled={uploading} className="btn-primary disabled:opacity-50">{uploading ? "Uploading…" : "Upload document"}</button></>} />
+      {loading ? (
+        <LoadingSkeleton rows={4} />
+      ) : (
+        <>
       <div className="grid grid-cols-3 gap-3">
         <StatCard label="Documents" value={`${docs.length}`} />
         <StatCard label="Searchable sections" value={`${docs.reduce((n, d) => n + d.chunks, 0)}`} />
@@ -83,7 +87,6 @@ export default function KnowledgePage() {
       <HelpHint title="How documents work" href="/help#upload">
         <p>Upload a file (text, Word, Excel, CSV or PDF). The Brain reads it and splits it into searchable sections. When it says “Ready to search”, you can ask about it.</p>
       </HelpHint>
-      {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       {!loading && docs.length === 0 && !error && <p className="text-sm text-muted">No documents yet. Upload the first one above.</p>}
       {docs.length > 0 && (
@@ -111,6 +114,8 @@ export default function KnowledgePage() {
           <h2 className="font-medium mb-2">{selected.filename}</h2>
           <pre className="text-sm whitespace-pre-wrap text-neutral-700 max-h-96 overflow-auto">{detail}</pre>
         </div>
+      )}
+        </>
       )}
       <div className="card p-5 space-y-3">
         <SectionHeading title="Check how search works" />
