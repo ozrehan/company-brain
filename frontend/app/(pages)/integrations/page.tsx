@@ -14,7 +14,7 @@ export default function IntegrationsPage() {
 
   async function load() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try { setItems(await api<IntegrationItem[]>(`/api/v1/workspaces/${ws}/integrations`)); }
     catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
     finally { setLoading(false); }
@@ -77,7 +77,7 @@ export default function IntegrationsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Integrations</h1>
-      <p className="text-sm text-muted">Phase 4: Google Workspace, Microsoft 365, Slack and GitHub have working connectors — OAuth, verify, incremental sync into the knowledge base. A connector shows connected only after a real auth + verify call succeeds. Live sync needs your own OAuth credentials; without them it reports not_configured, never a fake sync. The other systems are planned only.</p>
+      <p className="text-sm text-muted">Links to the apps your company already uses — Google, Microsoft 365, Slack and GitHub. A link only shows as connected after a real sign-in succeeds, and it brings new items in bit by bit. Live sync needs your company&apos;s own sign-in details for that app; without them it honestly says “not set up”, never a fake sync. Other apps are planned for later.</p>
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       {message && <p className="text-sm border border-line rounded-lg p-3 bg-surface">{message}</p>}
