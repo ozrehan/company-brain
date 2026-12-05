@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId } from "@/lib/api";
-import { PageHeader, SectionHeading, StatCard } from "@/components/ui";
+import { LoadingSkeleton, PageHeader, SectionHeading, StatCard } from "@/components/ui";
 
 type Kpi = { name: string; label: string; value: number | null; unit: string; trend: string; source: string; rows: number | null; previous_value?: number };
 type Monitor = { id: string; name: string; kind: string; threshold: number | null; enabled: boolean; last_run_at: string | null; last_value: number | null };
@@ -28,12 +28,15 @@ export default function AnalyticsPage() {
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Admin" title="Analytics" intro="KPIs computed from your own documents — never invented. Empty when there is no usable data." />
+      {loading ? (
+        <LoadingSkeleton rows={4} />
+      ) : (
+        <>
       <div className="grid grid-cols-3 gap-3">
         <StatCard label="KPIs tracked" value={`${kpis.length}`} />
         <StatCard label="Monitors watching" value={`${monitors.filter((m) => m.enabled).length}`} sub={`${monitors.length} total`} />
         <StatCard label="Open recommendations" value={`${history?.recommendations.filter((r) => r.status === "open").length ?? 0}`} sub={`${history?.eval_runs.length ?? 0} eval runs`} />
       </div>
-      {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       {!loading && !error && (
         <>
@@ -43,7 +46,7 @@ export default function AnalyticsPage() {
                 <div className="text-xs text-muted">{k.label}</div>
                 <div className="text-lg font-semibold mt-1">{k.value === null ? "—" : `${k.value.toLocaleString()} ${k.unit}`}</div>
                 <svg width="100%" height="8" className="mt-2"><rect width="100%" height="8" fill="#e5e5e5" rx="4" /><rect width={`${Math.min(100, ((k.value ?? 0) / maxVal) * 100)}%`} height="8" fill="#111" rx="4" /></svg>
-                <div className="text-xs text-muted mt-1">Trend: {k.trend}{k.previous_value !== undefined ? ` (was ${k.previous_value})` : ""} · {k.source}</div>
+                <div className="text-xs text-muted mt-1">{k.trend && k.trend !== "unknown" ? <>Trend: {k.trend}{k.previous_value !== undefined ? ` (was ${k.previous_value})` : ""} · </> : ""}{k.source}</div>
               </div>
             ))}
             {kpis.length === 0 && <p className="text-sm text-muted col-span-4">{note}</p>}
@@ -62,6 +65,8 @@ export default function AnalyticsPage() {
               <li key={r.id}>{r.kind}: {r.detail} ({r.status})</li>
             ))}</ul>
           </div>
+        </>
+      )}
         </>
       )}
     </div>
