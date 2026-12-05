@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, getWorkspaceId, type AlertItem } from "@/lib/api";
-import { EmptyState, ErrorBox, LoadingSkeleton, PageHeader, StatusBadge } from "@/components/ui";
+import { EmptyState, ErrorBox, LoadingSkeleton, PageHeader, StatCard, StatusBadge } from "@/components/ui";
 
 export default function NotificationsPage() {
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
@@ -37,7 +37,11 @@ export default function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Notifications" intro="Warnings the Brain raises on its own — for example when customer numbers drop, a document changes, or a connected app stops working. Each warning is based on real data, never guessed." />
+      <PageHeader eyebrow="Overview" title="Notifications" intro="Warnings the Brain raises on its own — when customer numbers drop, a document changes, or a connected app stops working. Each warning is based on real data, never guessed." />
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard label="Open right now" value={`${openCount}`} />
+        <StatCard label="All alerts" value={`${alerts.length}`} />
+      </div>
       {loading && <LoadingSkeleton />}
       {error && <ErrorBox message={error} onRetry={() => { setLoading(true); setError(null); load(); }} />}
       {!loading && !error && (
