@@ -11,7 +11,7 @@ export default function DecisionsPage() {
 
   async function load() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try { setItems(await api<DecisionItem[]>(`/api/v1/workspaces/${ws}/decisions`)); }
     catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
     finally { setLoading(false); }
@@ -28,10 +28,10 @@ export default function DecisionsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Decisions</h1>
-      <p className="text-sm text-muted">Every orchestrated choice is recorded: options considered, evidence cited, the decision, who or what made it (agent vs human), confidence, risk and outcome. High-risk decisions always need a human; low-risk ones are auto-approved only if your autonomy policy allows it.</p>
+      <p className="text-sm text-muted">Every choice the Brain made while doing a job, written down: what the options were, what evidence it used, how sure it was, and whether a person or the Brain made the call. Risky choices always wait for a person; small ones only go ahead on their own if your company allows it (see Settings).</p>
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
-      {!loading && items.length === 0 && !error && <p className="text-sm text-muted">No decisions recorded yet. Delegate a task and the orchestrator will log its plan as a decision.</p>}
+      {!loading && items.length === 0 && !error && <p className="text-sm text-muted">No choices recorded yet. Give the Brain a job and it will write down the choices it makes while doing it.</p>}
       <div className="space-y-3">
         {items.map((d) => (
           <div key={d.id} className="border border-line rounded-lg p-4 bg-white">
