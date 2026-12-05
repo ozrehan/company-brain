@@ -1,0 +1,9 @@
+invoice_id,customer,amount,category,date
+INV-001,Acme Retail,1200,software,2026-09-01
+INV-002,Beta Stores,850,software,2026-09-05
+INV-003,Gamma Foods,4990,services,2026-09-10
+INV-004,Acme Retail,1100,software,2026-10-01
+INV-005,Delta Logistics,750,software,2026-10-03
+INV-006,Gamma Foods,5200,services,2026-10-12
+INV-007,Epsilon Health,900,software,2026-10-15
+INV-008,Acme Retail,1250,software,2026-11-01
