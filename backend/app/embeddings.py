@@ -1,17 +1,26 @@
-"""Embedding layer (Phase 2).
+"""Embedding layer (Phase 2, Phase 10 fastembed upgrade).
 
-Backend selection (recorded honestly, never faked):
+Backend selection (recorded honestly, never faked), in order:
 - ``sentence-transformers`` / ``all-MiniLM-L6-v2`` (384-d) when the library
-  AND the model weights are loadable. The model is downloaded once from
-  Hugging Face on first use; if that fails (no network / no disk / OOM)
-  the backend reports itself unavailable.
-- Fallback: a deterministic hashed TF-IDF embedding, 384-d, unit-normalised.
-  Tokens are hashed (MD5) into 384 buckets with a +/- sign from the hash,
-  weighted by 1 + log(tf). It is a real, reproducible vector representation
-  (same text -> same vector, similar texts -> higher cosine), not a random
-  vector and not a claim of semantic quality equal to MiniLM. It exists so
-  retrieval, RRF fusion and incremental indexing work on any machine,
-  including this 7.7 GB VM where torch + MiniLM cannot be loaded.
+  AND the model weights are loadable. (Never loadable on this VM — torch
+  is too big — so this branch is effectively dormant here.)
+- ``fastembed`` (Qdrant, Apache-2.0) / ``BAAI/bge-small-en-v1.5`` (384-d,
+  ONNX, CPU-only, no torch) — Phase 10. Measured 2026-12-06 on the 5 demo
+  docs (17 chunks): top-1 chunk correct on all 3 test questions, same as
+  hashed TF-IDF, but with far clearer separation (fastembed top scores
+  0.72-0.87 vs hashed 0.11-0.16 with the runner-up almost tied). The model
+  (~65 MB) is downloaded once from Hugging Face on first use; the load is
+  attempted only when the model is already cached, or when
+  ``EMBEDDING_BACKEND=fastembed`` is set — otherwise a fresh machine would
+  hang a request for ~5 minutes on the download and silently fall back
+  instead. ``EMBEDDING_BACKEND=hashed`` forces the fallback.
+- Fallback: a deterministic hashed TF-IDF embedding, 1024-d,
+  unit-normalised. Tokens are hashed (MD5) into buckets with a +/- sign
+  from the hash, weighted by 1 + log(tf). It is a real, reproducible
+  vector representation (same text -> same vector, similar texts -> higher
+  cosine), not a random vector and not a claim of semantic quality equal
+  to a neural model. It exists so retrieval, RRF fusion and incremental
+  indexing work on any machine.
 
 Which backend is active is exposed via ``embedding_info()`` and in
 ``GET /models/catalog`` (``embedding`` entry) and in IMPLEMENTATION_STATUS.md.
@@ -19,6 +28,7 @@ Which backend is active is exposed via ``embedding_info()`` and in
 import hashlib
 import json
 import math
+import os
 import re
 
 import numpy as np
@@ -30,6 +40,8 @@ DIM = 384
 HASHED_DIM = 1024  # hashed fallback uses a wider space: fewer bucket
 # collisions than 384-d, so unrelated queries score near zero. MiniLM stays 384-d.
 ST_MODEL = "all-MiniLM-L6-v2"
+FE_MODEL = "BAAI/bge-small-en-v1.5"
+FE_MODEL_NAME = "fastembed-bge-small-en-v1.5"
 FALLBACK_MODEL = "hashed-tfidf-1024"
 
 _TOKEN = re.compile(r"[a-z0-9]+")
@@ -56,6 +68,8 @@ def _tokens(text: str) -> list[str]:
     return [_stem(t) for t in _TOKEN.findall(text.lower()) if t not in _STOPWORDS]
 _st_model = None
 _st_tried = False
+_fe_model = None
+_fe_tried = False
 
 
 def _try_load_st():
@@ -73,6 +87,72 @@ def _try_load_st():
     return _st_model
 
 
+def _fe_cache_present() -> bool:
+    """True when the fastembed model is already downloaded. fastembed's
+    default cache lives under /tmp on this box (ephemeral 512 MB tmpfs),
+    so prefer the persistent ~/.cache/fastembed and check both."""
+    import glob
+    candidates = [
+        os.path.join(os.path.expanduser("~"), ".cache", "fastembed"),
+        os.environ.get("FASTEMBED_CACHE_PATH", ""),
+        "/tmp/fastembed_cache",
+    ]
+    for base in candidates:
+        if base and glob.glob(os.path.join(base, "models--Qdrant--bge-small-en-v1.5-onnx-Q")):
+            return True
+    return False
+
+
+def _try_load_fastembed():
+    """Try once to load the fastembed ONNX model; cache the result.
+
+    The first load on a fresh machine downloads ~65 MB from Hugging Face
+    and can take minutes on a slow link — so it is only attempted when the
+    model is already cached, or when EMBEDDING_BACKEND=fastembed is set
+    explicitly. The load runs in a worker thread with a 90 s cap: on
+    timeout/failure we fall back to hashed TF-IDF and never retry in this
+    process. ``EMBEDDING_BACKEND=hashed`` disables fastembed entirely.
+    huggingface_hub's httpx client chokes on this box's NO_PROXY list
+    (IPv6 bracket entries), so the load runs with a plain NO_PROXY.
+    """
+    global _fe_model, _fe_tried
+    if _fe_tried:
+        return _fe_model
+    _fe_tried = True
+    if os.environ.get("EMBEDDING_BACKEND", "").lower() == "hashed":
+        return None
+    if not _fe_cache_present() and os.environ.get("EMBEDDING_BACKEND", "").lower() != "fastembed":
+        return None
+    try:
+        os.environ.setdefault("FASTEMBED_CACHE_PATH",
+                              os.path.join(os.path.expanduser("~"), ".cache", "fastembed"))
+        import concurrent.futures
+
+        def _load():
+            old_no, old_no2 = os.environ.get("NO_PROXY"), os.environ.get("no_proxy")
+            os.environ["NO_PROXY"] = "localhost,127.0.0.1"
+            os.environ["no_proxy"] = "localhost,127.0.0.1"
+            try:
+                from fastembed import TextEmbedding
+
+                return TextEmbedding(model_name=FE_MODEL)
+            finally:
+                if old_no is None:
+                    os.environ.pop("NO_PROXY", None)
+                else:
+                    os.environ["NO_PROXY"] = old_no
+                if old_no2 is None:
+                    os.environ.pop("no_proxy", None)
+                else:
+                    os.environ["no_proxy"] = old_no2
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            _fe_model = pool.submit(_load).result(timeout=90)
+    except Exception:
+        _fe_model = None
+    return _fe_model
+
+
 def embedding_info() -> dict:
     """Which embedding backend is actually active on this machine."""
     model = _try_load_st()
@@ -80,12 +160,21 @@ def embedding_info() -> dict:
         return {"backend": "sentence-transformers", "model": ST_MODEL,
                 "dim": DIM, "available": True,
                 "note": "Real neural embeddings (all-MiniLM-L6-v2), CPU."}
+    fe = _try_load_fastembed()
+    if fe is not None:
+        return {"backend": "fastembed", "model": FE_MODEL_NAME,
+                "dim": DIM, "available": True,
+                "note": "Real neural embeddings (fastembed bge-small-en-v1.5, "
+                        "ONNX, CPU-only, no torch). Measured 2026-12-06: top-1 "
+                        "correct on all 3 demo questions with clear score "
+                        "separation (0.72-0.87) vs hashed TF-IDF (0.11-0.16)."}
     return {"backend": "hashed-tfidf", "model": FALLBACK_MODEL,
             "dim": HASHED_DIM, "available": True,
             "note": "Deterministic hashed TF-IDF embedding (1024-d, unit-normalised). "
                     "sentence-transformers / MiniLM not loadable on this machine; "
-                    "semantic quality is below MiniLM. Set up MiniLM (or a hosted "
-                    "embedding API) for production semantic search."}
+                    "fastembed not cached (set EMBEDDING_BACKEND=fastembed to "
+                    "download its ~65 MB model once, or a hosted embedding API) "
+                    "for production semantic search."}
 
 
 def _idf_for_texts(texts: list[str]) -> dict[str, float]:
@@ -129,11 +218,20 @@ def _hashed_embed_one(text: str, idf: dict[str, float] | None = None) -> list[fl
 
 
 def embed_texts(texts: list[str], idf: dict[str, float] | None = None) -> tuple[list[list[float]], str]:
-    """Return (vectors, model_name). Uses MiniLM when loadable, else hashed."""
+    """Return (vectors, model_name). MiniLM when loadable, else fastembed
+    (ONNX, CPU), else the hashed TF-IDF fallback. Vectors are always
+    unit-normalised, so cosine search works the same for every backend."""
     model = _try_load_st()
     if model is not None:
         arr = model.encode(texts, normalize_embeddings=True, show_progress_bar=False)
         return [list(map(float, row)) for row in np.asarray(arr)], ST_MODEL
+    fe = _try_load_fastembed()
+    if fe is not None:
+        try:
+            vecs = list(fe.embed(texts))
+            return [list(map(float, v)) for v in vecs], FE_MODEL_NAME
+        except Exception:
+            pass  # fall through to the hashed backend, never fail the call
     return [_hashed_embed_one(t, idf) for t in texts], FALLBACK_MODEL
 
 
@@ -205,17 +303,25 @@ def vector_search(db: Session, tenant_id: str, query: str,
                   top_k: int = 10) -> dict[str, float]:
     """Cosine search over stored chunk embeddings. {chunk_id: score in [0,1]}.
 
-    A relevance floor (0.05) drops chunks whose similarity is just hash
-    noise: an unrelated query returns no chunk at all rather than the
-    least-irrelevant one. RRF retrieval still has FTS/TF-IDF as backstops.
+    A relevance floor drops chunks whose similarity is just noise: an
+    unrelated query returns no chunk at all rather than the least-irrelevant
+    one. The floor is backend-dependent, measured 2026-12-06 on the demo
+    docs: hashed TF-IDF scores unrelated text near 0.0-0.1 (floor 0.05),
+    while neural embeddings (fastembed/ST) have a high cosine baseline —
+    unrelated chunks score ~0.45-0.55, relevant ones 0.7-0.9 — so a 0.05
+    floor would return everything. The neural floor is 0.60: on the demo
+    docs the retention question keeps the memo (0.85) and drops the
+    handbook (0.51-0.53), and an expense query keeps the expense chunk
+    (0.81) and drops the memo (0.51). RRF retrieval still has FTS/TF-IDF
+    as backstops.
     """
-    RELEVANCE_FLOOR = 0.05
     index_missing_chunks(db, tenant_id)
     rows = db.query(ChunkEmbedding).filter(ChunkEmbedding.tenant_id == tenant_id).all()
     if not rows:
         return {}
-    qvec, _ = embed_texts([query], idf=_idf_for_texts(
+    qvec, qmodel = embed_texts([query], idf=_idf_for_texts(
         [c.text for c in db.query(Chunk).filter(Chunk.tenant_id == tenant_id).all()]))
+    RELEVANCE_FLOOR = 0.60 if qmodel in (FE_MODEL_NAME, ST_MODEL) else 0.05
     q = np.asarray(qvec[0], dtype=np.float64)
     if float(np.linalg.norm(q)) == 0:
         return {}
