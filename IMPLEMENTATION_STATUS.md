@@ -1,8 +1,38 @@
-# Implementation Status — Phase 10b release (Glean-source redesign + fastembed + Radix)
+# Implementation Status — Phase 10c release (QA nits: public layout, auto-ask, loading skeletons, copy)
 
 Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
-**pytest: 172 passed (169 v0.9.1 baseline + 3 new fastembed tests).
-Frontend `npm run build`: succeeds, 23 routes.**
+**pytest: 172 passed. Frontend `npm run build`: succeeds, 23 routes.**
+
+## Phase 10c — real-browser QA nits (2026-12-06, v0.10.1)
+
+A real-browser visual QA of v0.10.0 found 4 small nits plus a trust-strip
+mystery. No redesign — fixes only, all frontend except the version bump.
+1. Onboarding showed the app sidebar + Topbar "Loading your company
+   space…" — AppShell rendered the full app shell on public pages.
+   Fix: AppShell now returns a clean public layout (brand header + Sign
+   in / Help only, no sidebar, no workspace topbar) for /onboarding and
+   /help.
+2. Dashboard Ask navigated to /ask?q=… prefilled but unsubmitted ("No
+   conversations yet"). Fix: /ask auto-submits a ?q= value on landing
+   (ask() takes an explicit question, since setQ has not re-rendered
+   yet; a ref guard makes it fire exactly once).
+3. Knowledge stat cards flashed "0" while loading. Fix: while loading
+   the page now renders stat-shaped skeletons (3 grey cards + list
+   skeleton); real StatCards only render once loading is false — same
+   rule as Tasks/Analytics in v0.9.1.
+4. Document metadata rendered "1sections". Cause: JSX whitespace after
+   the {d.chunks} expression collapsed. Fix: section count is now one
+   template string (`1 section` / `2 sections`) in Knowledge, Dashboard
+   recent documents, and Search (`1 chunk` / `2 chunks`).
+5. Trust strip: it DID exist in code (onboarding, "Built for companies,
+   not just demos", only true claims) but sat third on the page as a
+   quiet card, so QA reported no trust strip. Fix: moved directly under
+   the hero as a horizontal strip with checkmarks, id="trust-strip",
+   aria-label "What Company Brain guarantees". No compliance badges we
+   do not hold — Glean's ISO/SOC 2/HIPAA badges are Glean's, not ours,
+   and were never claimed.
+Version bumped 0.10.0 → 0.10.1 (backend /health + sidebar footer) so the
+live deploy is unambiguous.
 
 ## Phase 10b — Glean-source redesign + open-source reliability (2026-12-06, v0.10.0)
 
