@@ -4,6 +4,14 @@ import { useSearchParams } from "next/navigation";
 import { api, getWorkspaceId, type AskResult, type ConversationDetail, type ConversationItem } from "@/lib/api";
 import CitationList from "@/components/CitationList";
 import { EmptyState, LoadingSkeleton } from "@/components/ui";
+import { HelpHint, Term } from "@/components/plain";
+
+const EXAMPLE_QUESTIONS = [
+  "What is our holiday leave policy?",
+  "Why did customer retention drop last quarter?",
+  "Who are our biggest customers?",
+  "Summarise the latest sales pipeline",
+];
 
 export default function AskPage() {
   return (
@@ -54,7 +62,7 @@ function AskPageInner() {
 
   async function ask() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); return; }
     if (!q.trim()) return;
     setLoading(true); setError(null);
     try {
@@ -74,7 +82,7 @@ function AskPageInner() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Ask AI</h1>
-          <p className="text-sm text-muted mt-1">Answers come from your company&apos;s uploaded documents, with citations. No document, no answer — the Brain never invents company facts.</p>
+          <p className="text-sm text-muted mt-1">Ask about your company in plain English. Answers come only from your uploaded documents, and every answer shows the <Term term="Citation">source</Term> it came from — so you can check it. If no document covers your question, the Brain says so instead of guessing.</p>
         </div>
         <button onClick={newConversation} className="border border-line text-sm px-3 py-1.5 rounded-md bg-white">New conversation</button>
       </div>
@@ -86,14 +94,27 @@ function AskPageInner() {
       </div>
       {loading && <LoadingSkeleton rows={2} />}
       {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
+      {!result && !activeConv && conversations.length === 0 && (
+        <div>
+          <p className="text-sm text-muted mb-2">Not sure what to ask? Try one of these examples — click one to put it in the box, then edit it to fit your company:</p>
+          <div className="flex flex-wrap gap-2">
+            {EXAMPLE_QUESTIONS.map((ex) => (
+              <button key={ex} onClick={() => setQ(ex)} className="border border-line bg-white text-sm px-3 py-1.5 rounded-full hover:bg-surface text-left">“{ex}”</button>
+            ))}
+          </div>
+        </div>
+      )}
+      <HelpHint title="How asking works" href="/help#ask">
+        <p>1. Type your question. 2. The Brain searches your documents. 3. You get an answer with numbered sources you can click to check.</p>
+      </HelpHint>
       {result && (
         <div className="space-y-4">
           <div className="border border-line rounded-lg p-4 bg-white">
-            <div className="text-xs text-muted mb-2">Answered by {result.provider} / {result.model}</div>
+            <div className="text-xs text-muted mb-2">{result.provider === "local" ? "Answered by the built-in Brain on this server — your documents never left the company." : `Answered by ${result.provider} (${result.model}).`}</div>
             <p className="text-sm whitespace-pre-wrap">{result.answer}</p>
           </div>
           <div>
-            <h2 className="font-medium mb-2">Sources</h2>
+            <h2 className="font-medium mb-2">Sources — click a number to see the exact passage</h2>
             <CitationList citations={result.citations} />
           </div>
         </div>
