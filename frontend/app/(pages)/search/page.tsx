@@ -34,11 +34,11 @@ export default function SearchPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Search" intro="Search everything in your company space: remembered facts, documents and jobs. Results come only from your own company — never from anyone else&apos;s." />
-      <div className="flex gap-2">
-        <input className="flex-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people, topics, documents, tasks…"
+      <PageHeader eyebrow="Knowledge" title="Search" intro="Search everything in your company space: remembered facts, documents and jobs. Results come only from your own company — never from anyone else's." />
+      <div className="card p-4 flex gap-2 bg-surface">
+        <input className="flex-1 bg-white !rounded-full !px-5" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people, topics, documents, tasks…"
           aria-label="Search workspace" onKeyDown={(e) => { if (e.key === "Enter") search(); }} />
-        <button onClick={search} disabled={loading || !q.trim()} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">
+        <button onClick={search} disabled={loading || !q.trim()} className="btn-primary disabled:opacity-50">
           {loading ? "Searching…" : "Search"}
         </button>
       </div>
