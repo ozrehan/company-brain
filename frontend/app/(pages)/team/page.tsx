@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId, type MemberItem, type Workspace } from "@/lib/api";
-import { EmptyState, ErrorBox, LoadingSkeleton, PageHeader, StatusBadge } from "@/components/ui";
+import { EmptyState, ErrorBox, LoadingSkeleton, PageHeader, StatCard, StatusBadge } from "@/components/ui";
 
 const ROLE_DESCRIPTIONS: Record<string, string> = {
   owner: "Full control, including workspace ownership.",
@@ -52,7 +52,13 @@ export default function TeamPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Team & Roles" intro="Who can access this workspace and what they can do. Roles are enforced server-side on every request — a viewer can never approve, invite, or change policy." />
+      <PageHeader eyebrow="Admin" title="Team & Roles" intro="Who can access this workspace and what they can do. Roles are enforced server-side on every request — a viewer can never approve, invite, or change policy." />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <StatCard label="People" value={`${members.length}`} />
+        <StatCard label="Owners & admins" value={`${members.filter((m) => m.role === "owner" || m.role === "admin").length}`} />
+        <StatCard label="Members" value={`${members.filter((m) => m.role === "member").length}`} />
+        <StatCard label="Viewers" value={`${members.filter((m) => m.role === "viewer").length}`} />
+      </div>
       {loading && <LoadingSkeleton />}
       {error && <ErrorBox message={error} onRetry={() => { setLoading(true); setError(null); load(); }} />}
       {!loading && !error && (
