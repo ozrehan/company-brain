@@ -17,7 +17,7 @@ export default function MemoryPage() {
 
   async function load(query = "") {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try {
       const [f, kg, cf] = await Promise.all([
         api<Fact[]>(`/api/v1/workspaces/${ws}/memory/search?q=${encodeURIComponent(query)}`),
@@ -33,7 +33,7 @@ export default function MemoryPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Company Memory</h1>
-      <p className="text-sm text-muted">Persistent memory with provenance — conversations, decisions, workflow outcomes, document versions and entity facts, stored in the database (not in-memory) with source, timestamp, tenant and confidence. It survives restarts.</p>
+      <p className="text-sm text-muted">What the Brain remembers about your company — past questions, decisions, finished jobs and facts from documents. Every fact shows where it came from and when it was learned, and it is kept in the database, so it is still here after a restart.</p>
       <div className="flex gap-2">
         <input className="flex-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search memory…" onKeyDown={(e) => { if (e.key === "Enter") load(q); }} />
         <button onClick={() => load(q)} className="bg-ink text-white text-sm px-4 py-2 rounded-md">Search</button>
@@ -41,7 +41,7 @@ export default function MemoryPage() {
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       <section>
-        <h2 className="font-medium mb-2">Knowledge graph</h2>
+        <h2 className="font-medium mb-2">How things are connected</h2>
         {entities.length === 0 ? <p className="text-sm text-muted">No entities yet — upload documents and they are extracted automatically.</p> : (
           <>
             <svg viewBox="0 0 600 260" className="w-full border border-line rounded-lg bg-white" role="img" aria-label="Knowledge graph">
