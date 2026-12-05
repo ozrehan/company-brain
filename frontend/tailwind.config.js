@@ -10,7 +10,8 @@ module.exports = {
         line: "#e5e5e5",
         surface: "#fafafa"
       },
-      fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] }
+      fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+      borderRadius: { sm: "6px", md: "8px", lg: "12px", xl: "16px", full: "9999px" }
     }
   },
   plugins: []
