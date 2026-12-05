@@ -34,26 +34,104 @@ class ModelProvider(ABC):
     def complete(self, prompt: str, context_chunks: list[dict]) -> Completion: ...
 
 
+_CAUSAL_MARKERS = ("because", "main cause", "cause identified", "caused",
+                    "due to", "reason is", "result of", "led to", "as a result")
+import re as _re
+
+# "rose from 2.1% to 3.4%" / "fell from 97.9% to 96.6%": a sentence that
+# states the size of a change is the evidence a 'why/how much' question
+# needs, so it scores above a merely topical sentence.
+_CHANGE_RE = _re.compile(
+    r"\b(rose|fell|increased|decreased|dropped|went|grew|declined)\b"
+    r".{0,60}\bfrom\b.{0,60}\bto\b")
+
+
+def _stem_token(tok: str) -> str:
+    """Same light stemming as the embedding layer, so 'dropped' matches
+    'drop' and 'rates' matches 'rate' when scoring sentences."""
+    if len(tok) > 5 and tok.endswith("ing"):
+        tok = tok[:-3]
+    elif len(tok) > 4 and tok.endswith("ed"):
+        tok = tok[:-2]
+    elif len(tok) > 4 and tok.endswith("es"):
+        tok = tok[:-2]
+    elif len(tok) > 3 and tok.endswith("s"):
+        tok = tok[:-1]
+    return tok
+
+
 def _extractive_answer(question: str, chunks: list[dict]) -> str:
-    """Real extractive answering: rank sentences in retrieved chunks by
-    overlap with the question and return the best ones, with citations.
+    """Real extractive answering: rank sentences by how well they answer
+    the question and return them as plain narrative sentences, each with
+    a [n] marker pointing at the citation list (n = 1-based position of
+    the sentence's chunk in ``chunks``).
+
+    Ranking rules (learned from a real failure: the old code let chunk
+    rank dominate, so every sentence of the first chunk won — including
+    generic company-profile facts with zero overlap — and the sentence
+    that actually stated the cause was never shown):
+    - sentence relevance first: overlap with the question's content words
+      (stemmed, so 'dropped' matches 'drop');
+    - for a 'why' question, sentences that state a cause ('because…',
+      'main cause…') score highest — they are the answer, not background;
+    - sentences with numbers count as supporting evidence;
+    - chunk rank is only a tie-breaker, never the deciding factor;
+    - a sentence with no overlap and no causal marker is never picked,
+      whatever chunk it comes from.
     This is genuine functionality, not a canned answer."""
     import re
 
-    q_words = set(re.findall(r"[a-z0-9]+", question.lower()))
     stop = {"what", "why", "how", "when", "where", "who", "is", "the", "a", "an",
-            "of", "to", "in", "for", "does", "do", "did", "our", "we", "it", "on"}
-    q_words -= stop
-    best = []
+            "of", "to", "in", "for", "does", "do", "did", "our", "we", "it", "on",
+            "and", "or", "with", "from", "by", "at", "are", "was", "were", "be",
+            "has", "have", "had", "this", "that", "as"}
+    q_words = {_stem_token(w) for w in re.findall(r"[a-z0-9]+", question.lower())} - stop
+    is_why = bool(re.search(r"\bwhy\b|\breason\b|\bcause\b", question.lower()))
+    best = []  # (score, overlap, causal, numeric, -chunk_rank, -len, sent, doc, chunk_no)
+    seen: dict[str, int] = {}  # first-80-chars -> index in best
     for rank, ch in enumerate(chunks):
-        for sent in re.split(r"(?<=[.!?])\s+", ch["text"]):
-            words = set(re.findall(r"[a-z0-9]+", sent.lower()))
-            overlap = len(q_words & words)
-            if overlap or rank == 0:
-                # Chunk rank dominates: a sentence from the best chunk wins
-                # over a marginally better-matching sentence from a weak chunk.
-                best.append((rank, overlap, len(sent), sent.strip(), ch["document_name"]))
-    best.sort(key=lambda t: (t[0], -t[1], t[2]))
+        # Split into paragraphs first, then sentences. A memo's header
+        # block ("Acme Corp — Q3 … Memo" / "To: … From: … Subject: …")
+        # is its own paragraph; if it were glued to the first body
+        # sentence it would pass as one long "sentence". Within a
+        # paragraph, join wrapped lines first (a sentence is often
+        # wrapped: "…in Q3,\nbecause two support agents…"), then split
+        # on sentence ends. Fragments that do not end with . ! or ? in
+        # the source are headers/metadata or a sentence cut off at a
+        # chunk boundary — never answer sentences. (The full sentence
+        # appears in the next chunk; headers appear in no sentence.)
+        for para in re.split(r"\n\s*\n", ch["text"]):
+            text = re.sub(r"(?<!\n)\n(?!\n)", " ", para)
+            for sent in re.split(r"(?<=[.!?])\s+", text):
+                sent = " ".join(sent.split())
+                if len(sent) < 8 or not sent.endswith((".", "!", "?")):
+                    continue
+                # Chunks can split mid-sentence, so the same sentence can
+                # appear twice — once cut off at a chunk boundary. Dedupe
+                # on the first 80 characters and keep the longer version.
+                key = sent[:80]
+                if key in seen:
+                    old = best[seen[key]]
+                    if len(sent) > len(old[6]):
+                        best[seen[key]] = (old[0], old[1], old[2], old[3], old[4],
+                                           old[5], sent, old[7], old[8])
+                    continue
+                words = {_stem_token(w) for w in re.findall(r"[a-z0-9]+", sent.lower())}
+                overlap = len(q_words & words)
+                lower = sent.lower()
+                causal = 1 if is_why and any(m in lower for m in _CAUSAL_MARKERS) else 0
+                numeric = 1 if re.search(r"\d", sent) else 0
+                change = 1 if _CHANGE_RE.search(lower) else 0
+                if overlap == 0 and not causal:
+                    continue
+                # Causal sentences answer a 'why' question directly: +3.
+                # Evidence with numbers supports the answer: +1, and a
+                # sentence stating the size of a change gets +2 more.
+                score = (overlap + (3 * causal)
+                         + (1 if numeric and overlap else 0) + (2 * change))
+                seen[key] = len(best)
+                best.append((score, overlap, causal, numeric, -rank, -len(sent), sent,
+                             ch["document_name"], rank + 1))
     if not best:
         top = chunks[0]
         return (
@@ -61,10 +139,31 @@ def _extractive_answer(question: str, chunks: list[dict]) -> str:
             f"from {top['document_name']}: \"{top['text'][:600]}\". "
             "No sentence directly matched the question; review the cited source."
         )
-    lines = []
-    for i, (_, _, _, sent, doc) in enumerate(best[:4], 1):
-        lines.append(f"[{i}] {sent} (Source: {doc})")
-    return "Based on your company documents:\n" + "\n".join(lines)
+    best.sort(key=lambda t: (t[0], t[1], t[2], t[3], t[4]), reverse=True)
+    if is_why:
+        # Narrative order for a 'why' question: the cause first, then the
+        # numbers that show how big the change was, then anything else.
+        # Selection is two-pass so a topical sentence cannot crowd out
+        # the evidence: causal sentences first, then numbered evidence.
+        picked: list = []
+        for cand in best:
+            if cand[2] and len(picked) < 2:
+                picked.append(cand)
+        for cand in best:
+            if cand not in picked and cand[3] and len(picked) < 4:
+                picked.append(cand)
+        for cand in best:
+            if cand not in picked and len(picked) < 4:
+                picked.append(cand)
+        picked.sort(key=lambda t: (t[2], t[0]), reverse=True)
+    else:
+        picked = best[:4]
+        picked.sort(key=lambda t: (t[0], t[4]), reverse=True)
+    parts = []
+    for (_, _, _, _, _, _, sent, _doc, chunk_no) in picked:
+        sent = sent if sent.endswith((".", "!", "?")) else sent + "."
+        parts.append(f"{sent} [{chunk_no}]")
+    return " ".join(parts)
 
 
 class LocalExtractiveProvider(ModelProvider):
