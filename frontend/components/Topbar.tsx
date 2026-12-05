@@ -1,36 +1,43 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { api, clearWorkspaceId, getToken, getWorkspaceId, resolveWorkspaceId, setToken, setWorkspaceId, type Workspace } from "@/lib/api";
 
 export default function Topbar({ onMenuClick, onPaletteClick }: { onMenuClick: () => void; onPaletteClick: () => void }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [wsId, setWsId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // True only after a load actually ran while signed in. The "Create your
+  // company space" button must wait for this — otherwise it flashes (and
+  // misleads) before the list has even arrived.
+  const [loaded, setLoaded] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const [me, setMe] = useState<{ full_name: string; email: string } | null>(null);
+  const loadingRef = useRef(false);
+  const lastTokenRef = useRef<string | null>(null);
 
-  async function load() {
+  const load = useCallback(async () => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
     setLoading(true); setError(null);
-    if (!getToken()) { setWorkspaces([]); setWsId(null); setLoading(false); return; }
+    const token = getToken();
+    lastTokenRef.current = token;
+    setSignedIn(!!token);
+    if (!token) { setWorkspaces([]); setWsId(null); setLoaded(false); setMe(null); setLoading(false); loadingRef.current = false; return; }
     try {
       const list = await api<Workspace[]>("/api/v1/workspaces");
       setWorkspaces(list);
       // Never leave the user staring at an empty dropdown when they DO have
       // spaces: if nothing is stored (new device, cleared storage) or the
       // stored space is gone, pick their first space and remember it.
-      // Pages read the stored space when they first load, so reload once
-      // here when we changed it — after the reload the stored id is valid
-      // and this branch is skipped, so it cannot loop.
-      const before = getWorkspaceId();
-      const resolved = resolveWorkspaceId(list);
-      if (resolved && before !== resolved) {
-        window.location.reload();
-        return;
-      }
-      setWsId(resolved);
+      // No full-page reload here: pages remount on navigation and read the
+      // stored id, and this component re-renders with the new list at once.
+      setWsId(resolveWorkspaceId(list));
+      setLoaded(true);
       api<{ full_name: string; email: string }>("/api/v1/auth/me").then(setMe).catch(() => setMe(null));
     } catch (e) {
       const status = e instanceof Error && "status" in e ? (e as { status: number }).status : 0;
@@ -42,12 +49,34 @@ export default function Topbar({ onMenuClick, onPaletteClick }: { onMenuClick: (
         return;
       }
       setError(e instanceof Error ? e.message : "Could not load your company spaces.");
-    } finally { setLoading(false); }
-  }
+    } finally { setLoading(false); loadingRef.current = false; }
+  }, [router]);
 
-  useEffect(() => { load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
+  // Load once on mount — and re-load whenever the auth state changes.
+  // The Topbar lives in the app layout, so it does NOT remount when the
+  // user signs up / signs in and is sent to "/" by client-side navigation;
+  // the old code only loaded on mount, which is exactly why it showed
+  // "No company space yet" right after signup/sign-in until a reload.
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const onAuth = () => { load(); };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "cb_token" || e.key === "cb_workspace") load();
+    };
+    window.addEventListener("cb-auth-changed", onAuth);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("cb-auth-changed", onAuth);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [load]);
+  // Safety net: if the token changed since the last load (e.g. a sign-in
+  // that did not go through setToken), re-load on navigation too.
+  useEffect(() => {
+    if (getToken() !== lastTokenRef.current) load();
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [pathname]);
 
-  const signedIn = !!getToken();
   const current = workspaces.find((w) => w.id === wsId);
 
   return (
@@ -59,7 +88,7 @@ export default function Topbar({ onMenuClick, onPaletteClick }: { onMenuClick: (
         <div className="text-sm text-muted truncate">
           {error ? (
             <span>{error} <button onClick={load} className="underline text-ink">Try again</button></span>
-          ) : loading ? "Loading your company space…" : current ? `Company space: ${current.name}` : signedIn ? "No company space yet" : "Sign in to load your company space"}
+          ) : loading ? "Loading your company space…" : current ? `Company space: ${current.name}` : signedIn ? (loaded ? "No company space yet" : "Loading your company space…") : "Sign in to load your company space"}
         </div>
       </div>
       <div className="flex items-center gap-2 md:gap-3">
@@ -78,8 +107,8 @@ export default function Topbar({ onMenuClick, onPaletteClick }: { onMenuClick: (
             {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name} ({w.role})</option>)}
           </select>
         )}
-        {signedIn && !loading && workspaces.length === 0 && !error && (
-          <Link href="/onboarding" className="text-sm bg-ink text-white rounded-md px-3 py-1.5">Create your company space</Link>
+        {signedIn && loaded && workspaces.length === 0 && !error && (
+          <Link href="/onboarding#create-space" className="text-sm bg-ink text-white rounded-md px-3 py-1.5">Create your company space</Link>
         )}
         {signedIn ? (
           <button
