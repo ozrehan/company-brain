@@ -72,7 +72,9 @@ export async function api<T>(path: string, opts: RequestInit = {}): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export interface Workspace { id: string; name: string; industry: string | null; description: string | null; role: string; }
+export interface Workspace { id: string; name: string; industry: string | null; description: string | null; role: string; is_demo?: boolean; }
+/** Response for POST /api/v1/auth/demo — a no-login demo session. */
+export interface DemoSession { access_token: string; token_type: string; user_id: string; email: string; workspace_id: string; workspace_name: string; is_demo: boolean; expires_in_minutes: number; }
 export interface DocumentItem { id: string; filename: string; status: string; size_bytes: number; pii_flagged: boolean; pii_types: string[]; created_at: string; chunks: number; }
 export interface Citation { document_id: string; document_name: string; chunk_id: string; text: string; score: number; vector?: number; tfidf?: number; fts?: number; graph_expanded?: boolean; }
 export interface AskResult { answer: string; citations: Citation[]; provider: string; model: string; conversation_id: string; }
