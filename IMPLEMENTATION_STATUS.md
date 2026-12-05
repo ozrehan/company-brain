@@ -87,6 +87,19 @@ All 22 routes kept, all data still from real backend APIs — no fake
 numbers anywhere. Verified: pytest 165 passed, frontend build passes
 (22 routes).
 
+Phase 9b follow-up — "looks like a Word document" fix (same day): every
+page was reworked so it scans in 5 seconds — PageHeader with eyebrow +
+one-line plain-English summary + main action at the top, a real-number
+StatCard strip, and content as cards / rows / chips / progress bars
+instead of paragraphs. Training's 4-paragraph explainer became 4 cards;
+Help guides became 2-column numbered step cards with one action each;
+Knowledge, Tasks, Models, Memory, Team, Usage, Analytics, Integrations,
+Security, Workflows, Decisions, Agents, Search, Notifications, Approvals
+and Activity all got the same top treatment (stats + badges + section
+headings). No page copy was invented — all numbers still come from the
+backend. Re-verified after the rework: pytest 165 passed, frontend
+build passes (22 routes).
+
 ## Phase 8b — signup + workspace selection fix (2026-12-05, v0.8.1) — URGENT
 
 Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
