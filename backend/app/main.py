@@ -18,7 +18,7 @@ from app.routers import (admin, agents, auth, autonomy, brain, decisions, docume
 logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
 logger = logging.getLogger("company-brain")
 
-app = FastAPI(title="Company Brain API", version="0.9.1",
+app = FastAPI(title="Company Brain API", version="0.10.0",
               description="Autonomous Enterprise Company Brain — Phase 7 professional polish (enterprise UX) + no-login demo access")
 
 app.add_middleware(
@@ -58,7 +58,7 @@ def startup():
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "company-brain", "version": "0.9.1"}
+    return {"status": "ok", "service": "company-brain", "version": "0.10.0"}
 
 
 @app.get("/readiness")
