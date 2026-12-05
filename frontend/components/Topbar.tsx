@@ -21,12 +21,13 @@ export default function Topbar({ onMenuClick, onPaletteClick }: { onMenuClick: (
         <button onClick={onMenuClick} className="md:hidden border border-line rounded-md px-2 py-1.5 text-sm" aria-label="Open navigation menu">
           Menu
         </button>
-        <div className="text-sm text-muted truncate">{error ? error : workspaces.length ? `${workspaces.length} workspace(s)` : "Sign in to load your workspace"}</div>
+        <div className="text-sm text-muted truncate">{error ? error : workspaces.length ? `Company space: ${workspaces.find((w) => w.id === wsId)?.name || `${workspaces.length} spaces`}` : "Sign in to load your company space"}</div>
       </div>
       <div className="flex items-center gap-2 md:gap-3">
         <button onClick={onPaletteClick} className="text-sm border border-line rounded-md px-3 py-1.5 hover:bg-surface hidden sm:inline-block" aria-label="Open command palette (Ctrl K)">
           Search <span className="text-muted">· Ctrl K</span>
         </button>
+        <Link href="/help" className="text-sm border border-line rounded-md px-3 py-1.5 hover:bg-surface hidden sm:inline-block">Help</Link>
         {me && <span className="text-sm hidden lg:inline-block" title={me.email}>{me.full_name}</span>}
         <select
           value={wsId || ""}
