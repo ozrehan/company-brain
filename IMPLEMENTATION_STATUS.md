@@ -48,9 +48,17 @@ Fix, all frontend (+ 2 backend tests locking the API contract):
 Honest limit: no live-browser drive was available to the fixing agent, so
 the browser flow was verified by (a) curl against the public API for every
 step of the flow, (b) confirming the shipped frontend bundle points at the
-live backend URL (not localhost), (c) `npm run build` passing, and (d)
-checking the live pages return 200 after deploy. The parent agent should
-confirm the click-through in a real browser with a fresh account.
+live backend URL (not localhost) and contains the new onboarding/topbar
+strings, (c) `npm run build` passing, and (d) checking the live pages
+return 200 after deploy. The parent agent should confirm the click-through
+in a real browser with a fresh account.
+
+Deploy lesson (2026-12-05): the first manual Render deploy was triggered
+5 seconds after the last GitHub commit and went "live" while still serving
+the OLD 0.8.0 code — re-triggering the same commit minutes later served
+0.8.1 correctly. Never trigger a deploy within minutes of a gh.py push
+finishing; wait, then verify `/health` shows the new version and re-trigger
+if it does not.
 
 ## Phase 8 — understandable for ordinary employees (2026-12-05, v0.8.0)
 
