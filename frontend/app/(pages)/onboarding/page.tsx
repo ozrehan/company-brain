@@ -108,12 +108,16 @@ export default function OnboardingPage() {
 
   return (
     <div className="space-y-10 max-w-4xl">
-      {/* Landing hero — Glean pattern: one plain promise, large light-weight
+      {/* Announcement strip — Glean pattern, only a TRUE claim. */}
+      <div className="announce rounded-full reveal">
+        New: try the demo — no account needed. <a href="#demo">Explore the demo</a>
+      </div>
+      {/* Landing hero — Glean pattern: one plain promise, large serif
           headline, one primary action, then proof. Our own copy only. */}
-      <header className="pt-2 md:pt-6 text-center">
+      <header className="pt-2 md:pt-6 text-center reveal">
         <p className="eyebrow">Company Brain — AI Operating System</p>
-        <h1 className="display text-4xl md:text-5xl font-light mt-3 leading-tight">
-          Your company&apos;s brain.<br />Ask it anything.
+        <h1 className="display text-4xl md:text-6xl mt-3 leading-tight">
+          Your company&apos;s brain.<br />Ask it <span className="bg-lime px-1 rounded">anything.</span>
         </h1>
         <p className="text-muted mt-4 max-w-xl mx-auto">
           Upload your company&apos;s documents and Company Brain answers questions
@@ -144,6 +148,28 @@ export default function OnboardingPage() {
         </div>
       </section>
 
+      {/* Who it helps — Glean's industry/department sections, our own words.
+          No customer names, no invented stats. */}
+      <section aria-label="Who it helps" className="reveal reveal-d1">
+        <h2 className="display text-2xl text-center">Built for every team in the company</h2>
+        <p className="text-sm text-muted text-center mt-2 max-w-xl mx-auto">One Brain, different jobs — each team asks in plain English and gets answers from the same company documents.</p>
+        <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-3 mt-5">
+          {[
+            ["Support", "“Why are customers churning?” — answered from tickets and memos, with the passage shown."],
+            ["Sales", "“What did we promise this customer?” — answered from the pipeline and past deals."],
+            ["HR", "“How many days of holiday leave do we get?” — answered from the handbook, not a guess."],
+            ["Finance", "“What did we spend last quarter?” — totals computed from your own files."],
+            ["Engineering", "“What broke last time, and how was it fixed?” — answered from past incidents."],
+            ["Operations", "“What needs approval right now?” — everything waiting, in one place."],
+          ].map(([title, body]) => (
+            <div key={title} className="card p-5">
+              <h3 className="font-medium">{title}</h3>
+              <p className="text-sm text-muted mt-1">{body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Trust strip — Glean / Notion pattern: security stated plainly, only
           claims that are actually true of this product. */}
       <section aria-label="Built for companies" className="card p-5">
@@ -156,7 +182,7 @@ export default function OnboardingPage() {
         </ul>
       </section>
 
-      <div className="card p-5 bg-surface space-y-3">
+      <div id="demo" className="card p-5 bg-surface space-y-3 reveal">
         <h2 className="font-medium">Just looking around?</h2>
         <p className="text-sm text-muted">Explore the demo — no account needed. You get a demo company space (Acme Corp) already filled with sample documents, so you can ask the Brain questions and try tasks right away. The demo lasts 60 minutes and nothing in it is saved to a real account.</p>
         <button onClick={startDemo} disabled={demoBusy || busy} className="btn-primary disabled:opacity-50">
