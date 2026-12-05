@@ -1,0 +1,7 @@
+ticket_id,customer,priority,subject,status
+T-101,Acme Retail,high,Login fails after update,open
+T-102,Beta Stores,low,How to export reports,open
+T-103,Gamma Foods,high,Invoice amount wrong,open
+T-104,Delta Logistics,medium,Slow dashboard loading,open
+T-105,Epsilon Health,low,Request new user seat,closed
+T-106,Acme Retail,medium,Password reset not working,open
