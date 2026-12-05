@@ -127,7 +127,7 @@ export default function Home() {
           {/* Glean-style stat strip: large real numbers, plain labels. */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <StatCard label="System health" value={health} sub="Backend status, checked just now" />
-            <StatCard label="Documents the Brain can search" value={`${docs.length}`} sub={overview ? `${overview.audit_events} things recorded in the activity log` : undefined} />
+            <StatCard label="Documents the Brain can search" value={`${docs.length}`} sub={overview ? `${overview.audit_events} ${overview.audit_events === 1 ? "thing" : "things"} recorded in the activity log` : undefined} />
             <StatCard label="Jobs in progress" value={`${tasks.filter((t) => t.status === "running" || t.status === "pending").length}`} sub={`${tasks.length} jobs given in total`} />
             <StatCard label="Waiting for your approval" value={`${approvals.length}`} sub="Nothing risky happens without you" />
           </div>
@@ -142,7 +142,7 @@ export default function Home() {
                 ) : (
                   <div className="grid grid-cols-2 gap-3">
                     {kpis.map((k) => (
-                      <StatCard key={k.name} label={k.label} value={k.value === null ? "—" : `${k.value.toLocaleString()} ${k.unit}`} sub={`Trend: ${k.trend} · ${k.source}`} />
+                      <StatCard key={k.name} label={k.label} value={k.value === null ? "—" : `${k.value.toLocaleString()} ${k.unit}`} sub={k.trend && k.trend !== "unknown" ? `Trend: ${k.trend} · ${k.source}` : k.source} />
                     ))}
                   </div>
                 )}
