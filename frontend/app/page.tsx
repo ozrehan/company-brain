@@ -66,7 +66,7 @@ export default function Home() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Company Brain</h1>
-        <p className="text-muted text-sm mt-1">Your company&apos;s operational intelligence — status, tasks, approvals and knowledge in one place.</p>
+        <p className="text-muted text-sm mt-1">Your company&apos;s shared memory and helper — ask questions, give it jobs, and find decisions, all in plain English. <Link href="/help" className="underline">New here? Start with the guides</Link></p>
       </div>
 
       <div className="border border-line rounded-lg p-5 bg-surface">
@@ -89,7 +89,7 @@ export default function Home() {
         <p className="text-xs text-muted mt-2">
           {mode === "ask"
             ? "Asking searches your uploaded documents and answers with citations. The Brain never invents company facts."
-            : "Delegating creates a structured task: the orchestrator plans it, agents execute it through the tool broker, and high-risk actions wait for your approval."}
+            : "Delegating gives the Brain a job: it breaks the job into steps, does the safe parts itself, and asks you before anything risky."}
         </p>
       </div>
 
@@ -98,12 +98,41 @@ export default function Home() {
 
       {!loading && !error && (
         <>
+          {(() => {
+            const steps = [
+              { label: "Your company space is set up", done: true, href: "/settings", why: "Done — this is your company's private space.", action: "" },
+              { label: "Upload your first document", done: docs.length > 0, href: "/knowledge", why: "The Brain can only answer from documents you upload — a handbook, a sales file, a memo.", action: "Upload a document" },
+              { label: "Ask your first question", done: conversations.length > 0, href: "/ask", why: "Try “What is our holiday leave policy?” — the answer shows the exact passage it came from.", action: "Ask a question" },
+              { label: "Give the Brain its first job", done: tasks.length > 0, href: "/tasks", why: "For example: “Find out why retention dropped and draft a plan to fix it.”", action: "Give it a job" },
+              { label: "Add a colleague", done: memberCount > 1, href: "/team", why: "Teammates share the same documents and answers. Only an admin can add people.", action: "Add a colleague" },
+            ];
+            const doneCount = steps.filter((s) => s.done).length;
+            if (doneCount === steps.length) return null;
+            return (
+              <section className="border border-line rounded-lg p-5 bg-white">
+                <h2 className="font-medium text-lg">Your first steps — {doneCount} of {steps.length} done</h2>
+                <p className="text-sm text-muted mt-1">Do these once and the Brain becomes useful for the whole company. Each step takes about a minute.</p>
+                <ul className="mt-4 space-y-3">
+                  {steps.map((s) => (
+                    <li key={s.label} className="flex items-start justify-between gap-3 text-sm">
+                      <span>
+                        <span className={s.done ? "text-muted line-through" : "font-medium"}>{s.done ? "✓ " : "○ "}{s.label}</span>
+                        <span className="block text-muted text-xs mt-0.5">{s.why}</span>
+                      </span>
+                      {!s.done && <Link href={s.href} className="text-sm underline shrink-0 bg-ink text-white px-3 py-1.5 rounded-md no-underline">{s.action}</Link>}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })()}
+
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {[
               ["System health", health],
-              ["Connected sources", `${docs.length} document(s)`],
-              ["Active AI tasks", `${tasks.filter((t) => t.status === "running" || t.status === "pending").length}`],
-              ["Awaiting approval", `${approvals.length}`],
+              ["Documents uploaded", `${docs.length}`],
+              ["Jobs in progress", `${tasks.filter((t) => t.status === "running" || t.status === "pending").length}`],
+              ["Waiting for your approval", `${approvals.length}`],
             ].map(([label, value]) => (
               <div key={label} className="border border-line rounded-lg p-4 bg-white">
                 <div className="text-xs text-muted">{label}</div>
@@ -114,35 +143,10 @@ export default function Home() {
 
           {overview && (
             <div className="border border-line rounded-lg p-4 bg-white text-sm">
-              <div className="font-medium mb-2">Knowledge sync status</div>
-              <p className="text-muted">{overview.documents} documents indexed · {overview.tasks} tasks recorded · {overview.audit_events} audit events · {overview.pending_approvals} approval(s) pending</p>
+              <div className="font-medium mb-2">Your company at a glance</div>
+              <p className="text-muted">{overview.documents} documents the Brain can search · {overview.tasks} jobs given · {overview.audit_events} things recorded in the activity log · {overview.pending_approvals} waiting for your approval</p>
             </div>
           )}
-
-          {(() => {
-            const steps = [
-              { label: "Workspace created", done: true, href: "/settings" },
-              { label: "First document uploaded", done: docs.length > 0, href: "/knowledge" },
-              { label: "First question asked", done: conversations.length > 0, href: "/ask" },
-              { label: "First task delegated", done: tasks.length > 0, href: "/tasks" },
-              { label: "A colleague added", done: memberCount > 1, href: "/team" },
-            ];
-            const doneCount = steps.filter((s) => s.done).length;
-            if (doneCount === steps.length) return null;
-            return (
-              <section className="border border-line rounded-lg p-4 bg-white">
-                <h2 className="font-medium">Getting started — {doneCount} of {steps.length} done</h2>
-                <ul className="mt-3 space-y-2">
-                  {steps.map((s) => (
-                    <li key={s.label} className="flex items-center justify-between gap-3 text-sm">
-                      <span className={s.done ? "text-muted line-through" : ""}>{s.done ? "✓ " : "○ "}{s.label}</span>
-                      {!s.done && <Link href={s.href} className="text-sm underline shrink-0">Do it</Link>}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })()}
 
           <section>
             <div className="flex items-baseline justify-between mb-3">
