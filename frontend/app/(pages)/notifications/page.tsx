@@ -13,7 +13,7 @@ export default function NotificationsPage() {
 
   async function load() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try {
       setAlerts(await api<AlertItem[]>(`/api/v1/workspaces/${ws}/autonomy/alerts`));
     } catch (e) { setError(e instanceof Error ? e.message : "Failed to load notifications"); }
@@ -37,7 +37,7 @@ export default function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Notifications" intro="Proactive monitor alerts from the Company Brain — retention drops, document changes, integration health and cost. Alerts are created by monitors, never invented." />
+      <PageHeader title="Notifications" intro="Warnings the Brain raises on its own — for example when customer numbers drop, a document changes, or a connected app stops working. Each warning is based on real data, never guessed." />
       {loading && <LoadingSkeleton />}
       {error && <ErrorBox message={error} onRetry={() => { setLoading(true); setError(null); load(); }} />}
       {!loading && !error && (
