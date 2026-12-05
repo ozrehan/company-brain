@@ -36,6 +36,7 @@ def init_db():
     _ensure_phase3_columns()
     _ensure_phase5_columns()
     _ensure_phase6_columns()
+    _ensure_demo_columns()
 
 
 # Columns added in Phase 2. create_all() does not add columns to tables
@@ -127,6 +128,34 @@ def _ensure_phase6_columns():
             for name, ddl in cols:
                 if name not in existing:
                     conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+
+
+_DEMO_COLUMNS = {
+    "users": [("is_demo", "BOOLEAN DEFAULT 0")],
+    "workspaces": [("is_demo", "BOOLEAN DEFAULT 0")],
+}
+
+
+def _ensure_demo_columns():
+    """Demo flags (v0.9.0). create_all() never adds columns to tables that
+    already exist, and the live Postgres gets no migration step on deploy,
+    so add them here at startup on both dialects. Postgres supports
+    ADD COLUMN IF NOT EXISTS natively; SQLite needs the PRAGMA check."""
+    from sqlalchemy import text
+
+    with engine.begin() as conn:
+        for table, cols in _DEMO_COLUMNS.items():
+            if settings.DATABASE_URL.startswith("sqlite"):
+                existing = {r[1] for r in conn.execute(
+                    text(f"PRAGMA table_info({table})")).fetchall()}
+                for name, ddl in cols:
+                    if name not in existing:
+                        conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
+            else:
+                for name, _ddl in cols:
+                    conn.execute(text(
+                        f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {name} "
+                        "BOOLEAN NOT NULL DEFAULT FALSE"))
 
 
 def _ensure_fts():
