@@ -10,7 +10,7 @@ export default function ActivityPage() {
 
   async function load() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try {
       setRows(await api<AuditRow[]>(`/api/v1/workspaces/${ws}/admin/audit`));
     } catch (e) { setError(e instanceof Error ? e.message : "Failed to load activity — the audit log is admin-only. Ask a workspace admin for access."); }
@@ -20,7 +20,7 @@ export default function ActivityPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Activity" intro="The append-only audit log for this workspace: sign-ins, uploads, questions, approvals, policy changes and invites. Latest 100 events, newest first." />
+      <PageHeader title="Activity" intro="A permanent record of everything that happened in this company space — sign-ins, uploads, questions, approvals, rule changes and invites. Nothing here can be edited or deleted. Latest 100 events, newest first." />
       {loading && <LoadingSkeleton />}
       {error && <ErrorBox message={error} onRetry={() => { setLoading(true); setError(null); load(); }} />}
       {!loading && !error && (
