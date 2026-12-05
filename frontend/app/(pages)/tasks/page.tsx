@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api, getWorkspaceId, type TaskItem } from "@/lib/api";
 import TaskCard from "@/components/TaskCard";
 import { HelpHint, jobKindWords, statusWords } from "@/components/plain";
+import { PageHeader, SectionHeading, StatCard } from "@/components/ui";
 
 interface JobItem { id: string; kind: string; ref_id: string | null; status: string; attempts: number; error: string | null; created_at: string; }
 interface ExecutionItem { id: string; action: string; status: string; delivery: string | null; artefact_path: string | null; artefact_kind: string | null; verified: boolean; }
@@ -55,14 +56,19 @@ export default function TasksPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
-      <p className="text-sm text-muted">Jobs you gave the Brain. Each job is broken into steps you can follow — and if a step needs your answer or your approval, the job waits for you.</p>
+      <PageHeader eyebrow="Work" title="Tasks" intro="Jobs you gave the Brain. Each job is broken into steps you can follow — and if a step needs your answer or approval, the job waits for you." />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <StatCard label="Jobs in total" value={`${tasks.length}`} />
+        <StatCard label="In progress" value={`${tasks.filter((t) => t.status === "running" || t.status === "pending").length}`} />
+        <StatCard label="Waiting for you" value={`${tasks.filter((t) => ["awaiting_approval", "needs_info", "blocked_by_permissions"].includes(t.status)).length}`} />
+        <StatCard label="Done" value={`${tasks.filter((t) => ["completed", "partially_completed"].includes(t.status)).length}`} />
+      </div>
       <HelpHint title="How giving the Brain a job works" href="/help#delegate">
         <p>Describe the job in one sentence. The Brain does the safe parts itself and asks you before anything risky. If it says “Needs your answer”, it cannot continue until you reply.</p>
       </HelpHint>
-      <div className="flex gap-2">
-        <input className="flex-1" value={objective} onChange={(e) => setObjective(e.target.value)} placeholder="Delegate a task to the Company Brain…" />
-        <button onClick={create} disabled={creating || !objective.trim()} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">Create task</button>
+      <div className="card p-4 flex gap-2 bg-surface">
+        <input className="flex-1 bg-white !rounded-full !px-5" value={objective} onChange={(e) => setObjective(e.target.value)} placeholder="Delegate a task to the Company Brain…" />
+        <button onClick={create} disabled={creating || !objective.trim()} className="btn-primary disabled:opacity-50">Create task</button>
       </div>
       <label className="flex items-center gap-2 text-sm text-muted">
         <input type="checkbox" checked={asyncMode} onChange={(e) => setAsyncMode(e.target.checked)} />
@@ -107,7 +113,7 @@ export default function TasksPage() {
         </div>
       )}
 
-      <h2 className="text-lg font-semibold pt-4">Background work</h2>
+      <div className="pt-2"><SectionHeading title="Background work" /></div>
       {jobs.length === 0 && <p className="text-sm text-muted">Nothing running in the background. Jobs you start, document re-reads and automatic checks appear here.</p>}
       <div className="space-y-2">{jobs.map((j) => (
         <div key={j.id} className="border border-line rounded-lg p-3 bg-white text-sm flex justify-between gap-3">
@@ -116,7 +122,7 @@ export default function TasksPage() {
         </div>
       ))}</div>
 
-      <h2 className="text-lg font-semibold pt-4">What was actually done</h2>
+      <div className="pt-2"><SectionHeading title="What was actually done" /></div>
       {executions.length === 0 && <p className="text-sm text-muted">Nothing done yet. When you approve a risky action, what actually happened is recorded here — with proof — so you can check it.</p>}
       <div className="space-y-2">{executions.map((x) => (
         <div key={x.id} className="border border-line rounded-lg p-3 bg-white text-sm flex justify-between gap-3">
