@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId, type AgentItem } from "@/lib/api";
+import { humanize, titleCase } from "@/components/plain";
 
 export default function AgentsPage() {
   const [agents, setAgents] = useState<AgentItem[]>([]);
@@ -8,14 +9,14 @@ export default function AgentsPage() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     api<AgentItem[]>(`/api/v1/workspaces/${ws}/agents`)
       .then(setAgents).catch((e) => setError(e.message)).finally(() => setLoading(false));
   }, []);
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">AI Agents</h1>
-      <p className="text-sm text-muted">Fifteen specialised agents share one orchestrator, one permission model and one memory. Phase 6: all 15 are implemented and routable.</p>
+      <p className="text-sm text-muted">Fifteen specialist helpers, one for each part of the company — Finance, HR, Sales and so on. Each one knows its own job and shares the same documents, rules and memory as the rest. All 15 are working.</p>
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       <div className="grid md:grid-cols-2 gap-3">
@@ -26,7 +27,7 @@ export default function AgentsPage() {
               <span className={`text-xs px-2 py-1 rounded-full ${a.status === "implemented" ? "bg-neutral-900 text-white" : "bg-neutral-100 text-neutral-600"}`}>{a.status}</span>
             </div>
             <ul className="text-sm text-muted mt-2 list-disc pl-4">{a.responsibilities.map((r) => <li key={r}>{r}</li>)}</ul>
-            <div className="text-xs text-muted mt-2">Tools: {a.tools.join(", ")} · Preferred model: {a.model_preference}</div>
+            <div className="text-xs text-muted mt-2">Can do: {a.tools.map(humanize).join(", ")} · Usually answers with: {titleCase(a.model_preference)}</div>
           </div>
         ))}
       </div>
