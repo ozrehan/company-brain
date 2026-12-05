@@ -62,7 +62,7 @@ export default function SearchPage() {
                 <h2 className="font-medium mb-2">Documents ({docs?.length ?? 0})</h2>
                 <ul className="space-y-2">{(docs ?? []).map((d) => (
                   <li key={d.id} className="border border-line rounded-lg p-3 bg-white text-sm flex justify-between gap-2">
-                    <span>{d.filename}</span><span className="text-muted">{d.chunks} chunks</span>
+                    <span>{d.filename}</span><span className="text-muted">{`${d.chunks} chunk${d.chunks === 1 ? "" : "s"}`}</span>
                   </li>
                 ))}</ul>
                 <Link href="/knowledge" className="text-sm underline mt-2 inline-block">Open Company Knowledge</Link>
