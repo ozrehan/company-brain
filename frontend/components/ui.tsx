@@ -34,16 +34,40 @@ export function EmptyState({ title, body, actionHref, actionLabel }: {
   );
 }
 
-export function PageHeader({ title, intro, actions }: {
-  title: string; intro?: string; actions?: React.ReactNode;
+export function PageHeader({ title, intro, actions, eyebrow }: {
+  title: string; intro?: string; actions?: React.ReactNode; eyebrow?: string;
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
+        {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
         {intro && <p className="text-sm text-muted mt-1 max-w-2xl">{intro}</p>}
       </div>
       {actions}
+    </div>
+  );
+}
+
+/** Glean-style stat: one large number, one plain label, one honest source
+ *  line. Only ever fed real backend numbers — never invented. */
+export function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="card p-4">
+      <div className="text-xs text-muted">{label}</div>
+      <div className="text-3xl font-semibold tracking-tight mt-1">{value}</div>
+      {sub && <div className="text-xs text-muted mt-1">{sub}</div>}
+    </div>
+  );
+}
+
+/** Section heading with a right-side link — the pattern every section on
+ *  the Glean / Copilot home uses. */
+export function SectionHeading({ title, href, linkLabel }: { title: string; href?: string; linkLabel?: string }) {
+  return (
+    <div className="flex items-baseline justify-between mb-3">
+      <h2 className="font-medium">{title}</h2>
+      {href && linkLabel && <Link href={href} className="text-sm underline">{linkLabel}</Link>}
     </div>
   );
 }
