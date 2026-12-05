@@ -26,7 +26,7 @@ export function EmptyState({ title, body, actionHref, actionLabel }: {
       <p className="font-medium text-sm">{title}</p>
       <p className="text-sm text-muted mt-1 max-w-md mx-auto">{body}</p>
       {actionHref && actionLabel && (
-        <Link href={actionHref} className="inline-block mt-4 bg-ink text-white text-sm px-4 py-2 rounded-md">
+        <Link href={actionHref} className="btn-primary inline-block mt-4">
           {actionLabel}
         </Link>
       )}
@@ -41,7 +41,7 @@ export function PageHeader({ title, intro, actions, eyebrow }: {
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div>
         {eyebrow && <p className="eyebrow mb-1">{eyebrow}</p>}
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="display text-3xl">{title}</h1>
         {intro && <p className="text-sm text-muted mt-1 max-w-2xl">{intro}</p>}
       </div>
       {actions}
@@ -49,14 +49,15 @@ export function PageHeader({ title, intro, actions, eyebrow }: {
   );
 }
 
-/** Glean-style stat: one large number, one plain label, one honest source
- *  line. Only ever fed real backend numbers — never invented. */
+/** Glean-style stat: one LARGE number, one plain label, one honest source
+ *  line. Only ever fed real backend numbers — never invented. Phase 10:
+ *  the number is PT Serif display type, like Glean's large-number rows. */
 export function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="card p-4">
-      <div className="text-xs text-muted">{label}</div>
-      <div className="text-3xl font-semibold tracking-tight mt-1">{value}</div>
-      {sub && <div className="text-xs text-muted mt-1">{sub}</div>}
+    <div className="card p-5 reveal">
+      <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">{label}</div>
+      <div className="display text-4xl mt-2">{value}</div>
+      {sub && <div className="text-xs text-muted mt-2">{sub}</div>}
     </div>
   );
 }
