@@ -74,7 +74,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
               const badge = item.badge === "approvals" ? approvalCount : item.badge === "alerts" ? alertCount : null;
               return (
                 <Link key={item.href} href={item.href} onClick={onClose} title={item.label}
-                  className={`flex items-center ${collapsed ? "justify-center px-2" : "justify-between px-5"} py-2 text-sm ${active ? "bg-surface font-medium text-ink border-r-2 border-ink" : "text-neutral-600 hover:bg-surface"}`}
+                  className={`flex items-center ${collapsed ? "justify-center px-2" : "justify-between px-5"} py-2 text-sm ${active ? "bg-surface font-medium text-brand border-r-2 border-brand" : "text-neutral-600 hover:bg-surface"}`}
                   aria-current={active ? "page" : undefined}>
                   {collapsed ? (
                     <span className="w-7 h-7 flex items-center justify-center border border-line rounded-md text-xs font-medium" aria-label={item.label}>{item.label.charAt(0)}</span>
@@ -85,7 +85,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
                         <span className="block text-xs text-muted font-normal">{item.desc}</span>
                       </span>
                       {badge !== null && badge > 0 && (
-                        <span className="text-[11px] font-medium bg-ink text-white rounded-full px-2 py-0.5 shrink-0" aria-label={`${badge} pending`}>{badge}</span>
+                        <span className="text-[11px] font-medium bg-brand text-white rounded-full px-2 py-0.5 shrink-0" aria-label={`${badge} pending`}>{badge}</span>
                       )}
                     </>
                   )}
@@ -99,7 +99,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
         {!collapsed && (
           <>
             <Link href="/onboarding" onClick={onClose} className="hover:text-ink">Sign in / Onboarding</Link>
-            <div className="mt-1">v0.9.1</div>
+            <div className="mt-1">v0.10.0</div>
           </>
         )}
       </div>
