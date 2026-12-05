@@ -20,6 +20,8 @@ export default function OnboardingPage() {
   // After signing in: the spaces this account already has (may be empty).
   const [mySpaces, setMySpaces] = useState<Workspace[] | null>(null);
   const [signedIn, setSignedIn] = useState(false);
+  // No-login demo: a fresh seeded demo company space, no account needed.
+  const [demoBusy, setDemoBusy] = useState(false);
 
   // If this browser is already signed in, show their spaces straight away
   // instead of making them sign in again or create a duplicate space.
@@ -87,6 +89,23 @@ export default function OnboardingPage() {
     goHome();
   }
 
+  // No-login demo: one click mints a fresh demo user + a seeded demo
+  // company space (Acme Corp) and drops straight into the dashboard.
+  // No email, no password, no signup form; the session lasts 60 minutes
+  // and the demo space is labelled Demo everywhere. Reuses the same
+  // setToken/setWorkspaceId path as signup, so the Topbar picks the demo
+  // space up at once with no reload.
+  async function startDemo() {
+    setDemoBusy(true); setError(null);
+    try {
+      const res = await api<{ access_token: string; workspace_id: string }>("/api/v1/auth/demo", { method: "POST" });
+      setToken(res.access_token);
+      setWorkspaceId(res.workspace_id);
+      goHome();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not start the demo"); }
+    finally { setDemoBusy(false); }
+  }
+
   return (
     <div className="space-y-6 max-w-xl">
       <h1 className="text-2xl font-semibold tracking-tight">Get started</h1>
@@ -100,6 +119,15 @@ export default function OnboardingPage() {
         <li>Link apps you already use, such as Gmail or Slack (Integrations) — optional, needs your company&apos;s sign-in details.</li>
       </ol>
       <p className="text-sm text-muted">Already have an account? Use “Sign in”. New to the app? See the <a href="/help" className="underline">Help &amp; how-tos</a> page first.</p>
+
+      <div className="border border-line rounded-lg p-4 bg-white space-y-3">
+        <h2 className="font-medium">Just looking around?</h2>
+        <p className="text-sm text-muted">Explore the demo — no account needed. You get a demo company space (Acme Corp) already filled with sample documents, so you can ask the Brain questions and try tasks right away. The demo lasts 60 minutes and nothing in it is saved to a real account.</p>
+        <button onClick={startDemo} disabled={demoBusy || busy} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">
+          {demoBusy ? "Creating your demo…" : "Explore the demo — no account needed"}
+        </button>
+        {demoBusy && <p className="text-sm text-muted" aria-live="polite">Creating your demo… This can take up to a minute the first time while the server wakes up — please wait, don&apos;t close the page.</p>}
+      </div>
 
       {signedIn && mySpaces !== null && mySpaces.length > 0 && (
         <div className="border border-line rounded-lg p-4 bg-white space-y-3">
