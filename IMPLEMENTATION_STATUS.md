@@ -1,11 +1,53 @@
-# Implementation Status — Phase 9 release (no-login demo access)
+# Implementation Status — Phase 10 release (Ask AI answer quality)
 
 Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
-**pytest: 165 passed (156 v0.8.2 baseline + 9 new demo tests).
-Frontend `npm run build`: succeeds.** Live API flow re-verified by curl
-against the public backend after deploy: demo 201 → workspaces lists
-only the demo space → ask 200 with citations → real workspace 404 for
-the demo token.
+**pytest: 169 passed (165 v0.9.0 baseline + 4 new answer-quality tests).
+Frontend `npm run build`: succeeds, 23 routes.** Live demo answer
+re-verified by curl against the public backend after deploy (see Phase 10).
+
+## Phase 10 — Ask AI answer quality + loading/copy nits (2026-12-05, v0.9.1)
+
+A real-browser check of the demo found the answer itself was the weakest
+part: "Why did customer retention drop in Q3?" returned four generic
+Company Profile facts and never stated the cause, while the memo holding
+the answer showed "Match 5%" and the profile "Match 95%". Root causes
+(all reproduced locally before fixing):
+- `routers/brain.py` hard-prepended the company profile as a chunk with
+  a made-up score of 0.95 and put it first, because the question shared
+  one word ("retention") with a profile goal.
+- `providers.py` `_extractive_answer` let chunk rank dominate: every
+  sentence of the first chunk won, including profile facts with zero
+  overlap with the question; causal sentences ("because…") scored nothing
+  extra; sentences were split on newlines, breaking wrapped sentences,
+  and chunk-boundary splits duplicated sentences.
+- `retrieval.py` RRF scores top out at ~0.049 (3 × 1/61), which the UI
+  showed as "Match 5%" for the best passage.
+Fixes:
+- Profile is context, not the answer: it is only added as a cited
+  passage for a genuinely general company question ("What products do we
+  sell?"), decided by question type, and scored at half the best
+  retrieved score so it can never outrank a document passage.
+- The extractive answerer now ranks sentences by relevance first
+  (stemmed overlap), gives +3 to causal sentences on 'why' questions,
+  +1/+2 to numbered / change-stating evidence ("rose from 2.1% to
+  3.4%"), splits paragraphs before sentences (headers are their own
+  paragraph and are never quoted), joins wrapped lines, skips fragments
+  without terminal punctuation, and dedupes chunk-boundary duplicates.
+  'Why' answers are ordered cause first, then the numbers. Answers are
+  plain narrative sentences with [n] markers matching the citation list.
+- RRF scores are normalised by the maximum achievable fused score, so
+  the top passage shows ~100% and scores always agree with the ranking.
+- Nits: dashboard "1 things recorded" is now pluralised correctly;
+  "Trend: unknown" is hidden on dashboard + Analytics (source shown
+  instead); Knowledge, Tasks and Analytics show loading skeletons
+  instead of zeroed stats while data loads.
+- Live demo answer to "Why did customer retention drop in Q3?" is now:
+  "Average first response time in Support increased from 4 hours to 11
+  hours in Q3, because two support agents left and were not replaced.
+  The main cause identified by the Support team is slow response times.
+  New signups were 96 in Q3, up from 88 in Q2, so the drop is a
+  retention problem, not an acquisition problem. Monthly churn rose from
+  2.1% in Q2 to 3.4% in Q3." — with the memo cited at Match 100%.
 
 ## Phase 9 — no-login demo access (2026-12-05, v0.9.0)
 
