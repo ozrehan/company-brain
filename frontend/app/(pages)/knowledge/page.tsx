@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, getToken, getWorkspaceId, type DocumentItem } from "@/lib/api";
+import { HelpHint, statusWords } from "@/components/plain";
 
 export default function KnowledgePage() {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
@@ -28,7 +29,7 @@ export default function KnowledgePage() {
 
   async function load() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try { setDocs(await api<DocumentItem[]>(`/api/v1/workspaces/${ws}/documents`)); }
     catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
     finally { setLoading(false); }
@@ -71,7 +72,10 @@ export default function KnowledgePage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Company Knowledge</h1>
-      <p className="text-sm text-muted">Upload company documents (.txt, .md, .csv, .pdf, .docx, .xlsx). They are validated, chunked, indexed for hybrid search, and flagged if they contain personal data.</p>
+      <p className="text-sm text-muted">All of your company&apos;s documents in one place. The Brain reads them so it can answer questions about your company — nothing here is shared outside your company space.</p>
+      <HelpHint title="How documents work" href="/help#upload">
+        <p>Upload a file (text, Word, Excel, CSV or PDF). The Brain reads it and splits it into searchable sections. When it says “Ready to search”, you can ask about it.</p>
+      </HelpHint>
       <div>
         <input ref={fileRef} type="file" accept=".txt,.md,.csv,.pdf,.docx,.xlsx" onChange={onUpload} className="hidden" />
         <button onClick={() => fileRef.current?.click()} disabled={uploading} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">{uploading ? "Uploading…" : "Upload document"}</button>
@@ -88,7 +92,7 @@ export default function KnowledgePage() {
           <div key={d.id} className="border border-line rounded-lg p-4 bg-white flex justify-between items-center gap-3">
             <div>
               <div className="font-medium text-sm">{d.filename}</div>
-              <div className="text-xs text-muted">{d.chunks} chunks · {(d.size_bytes / 1024).toFixed(1)} KB · {d.status}{d.pii_flagged ? ` · PII flagged (${d.pii_types.join(", ")})` : ""}</div>
+              <div className="text-xs text-muted">Added {new Date(d.created_at).toLocaleDateString()} · {d.chunks} sections · {(d.size_bytes / 1024).toFixed(1)} KB · {statusWords(d.status)}{d.pii_flagged ? ` · Contains personal details (${d.pii_types.join(", ")}) — flagged so you can check it before sharing` : ""}</div>
             </div>
             <div className="flex gap-2">
               <button onClick={() => viewDoc(d)} className="border border-line text-sm px-3 py-1.5 rounded-md">View</button>
@@ -105,8 +109,8 @@ export default function KnowledgePage() {
         </div>
       )}
       <div className="border border-line rounded-lg p-4 bg-white space-y-3">
-        <h2 className="font-medium">Test hybrid retrieval</h2>
-        <p className="text-sm text-muted">Ask a question and see the per-signal scores behind each citation — vector, full-text and TF-IDF fused by reciprocal-rank fusion. Graph-expanded citations are marked.</p>
+        <h2 className="font-medium">Check how search works</h2>
+        <p className="text-sm text-muted">Ask a question here to see which passages the Brain would use to answer it — a quick way to check whether the right documents are uploaded.</p>
         <div className="flex gap-2">
           <input className="flex-1" value={testQ} onChange={(e) => setTestQ(e.target.value)} placeholder="Why did customer retention drop?" onKeyDown={(e) => { if (e.key === "Enter") testRetrieval(); }} />
           <button onClick={testRetrieval} disabled={testing} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">{testing ? "Searching…" : "Search"}</button>
@@ -116,8 +120,11 @@ export default function KnowledgePage() {
             <p className="text-sm">{testResult.answer}</p>
             {testResult.citations.map((cit, i) => (
               <div key={i} className="border border-line rounded p-3 text-sm">
-                <div className="font-medium">{cit.document_name}{cit.graph_expanded ? " · graph-expanded" : ""}</div>
-                <div className="text-xs text-muted">fused {cit.score} · vector {cit.vector ?? "—"} · FTS {cit.fts ?? "—"} · TF-IDF {cit.tfidf ?? "—"}</div>
+                <div className="font-medium">{cit.document_name}{cit.graph_expanded ? " · found through a related topic" : ""}</div>
+                <div className="text-xs text-muted">Match {Math.round(cit.score * 100)}% — how closely this passage matches your question</div>
+                <details className="mt-1"><summary className="text-xs cursor-pointer">Technical detail (optional)</summary>
+                  <p className="text-xs text-muted mt-1">Match scores from three search methods combined: meaning {cit.vector ?? "—"} · exact words {cit.fts ?? "—"} · key words {cit.tfidf ?? "—"}.</p>
+                </details>
                 <p className="text-neutral-700 mt-1">{cit.text}</p>
               </div>
             ))}
