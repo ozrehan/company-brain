@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId, type IntegrationItem, type SyncLogItem } from "@/lib/api";
+import { PageHeader, StatCard, StatusBadge } from "@/components/ui";
 
 const WORKING = new Set(["google_workspace", "microsoft365", "slack", "github"]);
 
@@ -76,15 +77,19 @@ export default function IntegrationsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Integrations</h1>
-      <p className="text-sm text-muted">Links to the apps your company already uses — Google, Microsoft 365, Slack and GitHub. A link only shows as connected after a real sign-in succeeds, and it brings new items in bit by bit. Live sync needs your company&apos;s own sign-in details for that app; without them it honestly says “not set up”, never a fake sync. Other apps are planned for later.</p>
+      <PageHeader eyebrow="Admin" title="Integrations" intro="Links to the apps your company already uses. A link only shows as connected after a real sign-in succeeds. Without your company's sign-in details it honestly says “not set up” — never a fake sync." />
+      <div className="grid grid-cols-3 gap-3">
+        <StatCard label="Apps listed" value={`${items.length}`} />
+        <StatCard label="Connected" value={`${items.filter((i) => i.has_token).length}`} sub="Real sign-in verified" />
+        <StatCard label="Items synced in total" value={`${items.reduce((n, i) => n + i.items_synced, 0)}`} />
+      </div>
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       {message && <p className="text-sm border border-line rounded-lg p-3 bg-surface">{message}</p>}
       <div className="grid md:grid-cols-2 gap-3">
         {items.map((it) => (
-          <div key={it.provider} className="border border-line rounded-lg p-4 bg-white">
-            <div className="flex justify-between"><div className="font-medium">{it.name}</div><span className="text-xs px-2 py-1 rounded-full bg-neutral-100">{it.status}</span></div>
+          <div key={it.provider} className="card p-4">
+            <div className="flex justify-between items-start gap-2"><div className="flex items-center gap-2"><span className="w-8 h-8 shrink-0 inline-flex items-center justify-center bg-ink text-white rounded-full text-sm font-medium" aria-hidden="true">{it.name.charAt(0)}</span><span className="font-medium">{it.name}</span></div><StatusBadge status={it.status} /></div>
             <div className="text-xs text-muted mt-1">Scopes: {it.scopes.join(", ")}</div>
             <div className="text-xs text-muted mt-1">
               {it.last_sync_at ? `Last sync: ${new Date(it.last_sync_at).toLocaleString()} · ` : "Never synced · "}
