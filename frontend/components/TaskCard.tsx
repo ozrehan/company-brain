@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { TaskItem } from "@/lib/api";
+import { humanize, statusWords, titleCase } from "@/components/plain";
 
 const STATUS_STYLE: Record<string, string> = {
   completed: "bg-neutral-900 text-white",
@@ -20,17 +21,17 @@ export default function TaskCard({ task }: { task: TaskItem }) {
           <div className="font-medium">{task.title}</div>
           <p className="text-sm text-muted mt-1">{task.objective}</p>
         </div>
-        <span className={`text-xs px-2 py-1 rounded-full ${STATUS_STYLE[task.status] || "bg-neutral-100"}`}>{task.status}</span>
+        <span className={`text-xs px-2 py-1 rounded-full ${STATUS_STYLE[task.status] || "bg-neutral-100"}`}>{statusWords(task.status)}</span>
       </div>
       <div className="text-xs text-muted mt-3">
-        {task.steps.length} step(s) · {task.steps.filter((s) => s.status === "done").length} done · Created {new Date(task.created_at).toLocaleString()}
+        {task.steps.length} step(s) · {task.steps.filter((s) => s.status === "done").length} done · Started {new Date(task.created_at).toLocaleString()}
       </div>
-      {task.needs_info_question && <p className="text-sm mt-3 text-neutral-900 bg-surface border border-line rounded p-2">Needs info: {task.needs_info_question}</p>}
-      {task.blocked_reason && <p className="text-sm mt-3 text-neutral-900 bg-surface border border-neutral-400 rounded p-2">Blocked: {task.blocked_reason}</p>}
+      {task.needs_info_question && <p className="text-sm mt-3 text-neutral-900 bg-surface border border-line rounded p-2">The Brain needs your answer before it can continue: {task.needs_info_question}</p>}
+      {task.blocked_reason && <p className="text-sm mt-3 text-neutral-900 bg-surface border border-neutral-400 rounded p-2">Stopped — it needs a permission first: {task.blocked_reason}</p>}
       {task.steps.length > 0 && (
         <ul className="text-xs text-muted mt-3 space-y-1 border-t border-line pt-3">
           {task.steps.map((s) => (
-            <li key={s.id}>{s.agent_id} · {s.tool} · {s.status}{s.duration_ms != null ? ` · ${s.duration_ms}ms` : ""}{s.attempts > 1 ? ` · ${s.attempts} attempts` : ""}{s.error ? ` — ${s.error.slice(0, 120)}` : ""}</li>
+            <li key={s.id}>{titleCase(s.agent_id)} helper · {humanize(s.tool)} · {statusWords(s.status)}{s.duration_ms != null ? ` · took ${(s.duration_ms / 1000).toFixed(1)}s` : ""}{s.attempts > 1 ? ` · tried ${s.attempts} times` : ""}{s.error ? ` — ${s.error.slice(0, 120)}` : ""}</li>
           ))}
         </ul>
       )}
