@@ -59,6 +59,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
         <div className={collapsed ? "hidden" : undefined}>
           <div className="font-semibold tracking-tight text-lg">Company Brain</div>
           <div className="text-xs text-muted">AI Operating System</div>
+          <div className="text-[11px] text-muted mt-1">Press <kbd>Ctrl K</kbd> to search</div>
         </div>
         <button onClick={onToggleCollapse} className="hidden md:inline-block border border-line rounded px-2 py-1 text-xs text-muted hover:text-ink" aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title="Collapse sidebar">
           {collapsed ? "»" : "«"}
@@ -98,7 +99,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
         {!collapsed && (
           <>
             <Link href="/onboarding" onClick={onClose} className="hover:text-ink">Sign in / Onboarding</Link>
-            <div className="mt-1">v0.8.2</div>
+            <div className="mt-1">v0.9.0</div>
           </>
         )}
       </div>
@@ -108,7 +109,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className={`${collapsed ? "w-14" : "w-60"} shrink-0 border-r border-line bg-white h-screen sticky top-0 hidden md:flex flex-col transition-all`}>
+      <aside className={`${collapsed ? "w-14" : "w-60"} shrink-0 border-r border-line bg-surface h-screen sticky top-0 hidden md:flex flex-col transition-all`}>
         {nav}
       </aside>
       {/* Mobile drawer */}
