@@ -83,7 +83,7 @@ export default function Home() {
           Delegate in the same place, like Copilot's Chat + Cowork. */}
       <div className="pt-2 md:pt-4">
         <p className="eyebrow">Home</p>
-        <h1 className="display text-3xl md:text-4xl font-light mt-2">What do you need from your company today?</h1>
+        <h1 className="display text-3xl md:text-5xl mt-2">What do you need from your company today?</h1>
         <p className="text-muted text-sm mt-2 max-w-2xl">
           Ask a question answered from your documents, with citations — or give the Brain a job and it does the safe parts itself.
           <Link href="/help" className="underline ml-1">New here? Start with the guides</Link>
@@ -93,9 +93,9 @@ export default function Home() {
       <div className="card p-5 md:p-6 bg-surface">
         <div className="flex gap-2 mb-4" role="tablist" aria-label="Choose what the Brain should do">
           <button role="tab" aria-selected={mode === "ask"} onClick={() => setMode("ask")}
-            className={`text-sm px-4 py-2 rounded-full ${mode === "ask" ? "bg-ink text-white" : "border border-line bg-white"}`}>Ask a question</button>
+            className={`text-sm px-4 py-2 rounded-full ${mode === "ask" ? "bg-brand text-white shadow-soft" : "border border-line bg-white"}`}>Ask a question</button>
           <button role="tab" aria-selected={mode === "delegate"} onClick={() => setMode("delegate")}
-            className={`text-sm px-4 py-2 rounded-full ${mode === "delegate" ? "bg-ink text-white" : "border border-line bg-white"}`}>Delegate work</button>
+            className={`text-sm px-4 py-2 rounded-full ${mode === "delegate" ? "bg-brand text-white shadow-soft" : "border border-line bg-white"}`}>Delegate work</button>
         </div>
         <label htmlFor="command" className="block text-sm font-medium mb-2">
           {mode === "ask" ? "Ask about your company — answered from your documents, with citations." : "What would you like your company brain to do?"}
