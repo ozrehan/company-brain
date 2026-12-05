@@ -176,7 +176,7 @@ def main():
     emb = [x for x in r.json() if x.get("family") == "Embeddings (retrieval)"]
     failed |= not step(26, "Embedding backend honestly reported in catalog",
                        bool(emb) and emb[0]["backend"] in
-                       ("sentence-transformers", "hashed-tfidf"),
+                       ("sentence-transformers", "fastembed", "hashed-tfidf"),
                        str(emb[0].get("backend")) if emb else "missing")
     r = c.post(f"/api/v1/workspaces/{ws}/models/eval/run", headers=h)
     res = r.json().get("results", []) if r.status_code == 200 else []
