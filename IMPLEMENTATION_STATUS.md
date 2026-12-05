@@ -1,4 +1,39 @@
-# Implementation Status — Phase 8b release (signup + workspace selection FIXED)
+# Implementation Status — Phase 9 release (no-login demo access)
+
+Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
+**pytest: 165 passed (156 v0.8.2 baseline + 9 new demo tests).
+Frontend `npm run build`: succeeds.** Live API flow re-verified by curl
+against the public backend after deploy: demo 201 → workspaces lists
+only the demo space → ask 200 with citations → real workspace 404 for
+the demo token.
+
+## Phase 9 — no-login demo access (2026-12-05, v0.9.0)
+
+"Explore the demo — no account needed" on /onboarding mints a fresh demo
+user + its own seeded demo workspace (Acme Corp, 5 sample docs) via
+`POST /api/v1/auth/demo` and drops straight into the dashboard — no email,
+no password, no signup form. Real signup/sign-in are untouched.
+- **Backend:** `app/demo.py` — fresh user + workspace per click (never a
+  shared demo space), 60-minute JWT with a `demo` claim,
+  `security.get_current_user` rejects any token whose demo claim does not
+  match its user, demo user is `member` (invite / integrations / vault are
+  admin-only and refused), demo accounts cannot password-sign-in and the
+  demo email domain cannot be registered, 100 demo sessions/hour cap.
+  `is_demo` flags on User/Workspace (+ `007_demo_postgres.sql`); the live
+  Postgres gets the columns at startup via `_ensure_demo_columns()` since
+  no migration step runs on deploy. Sample docs are bundled in
+  `backend/app/demo_docs/` so the backend stays self-contained.
+- **Frontend:** demo button on onboarding with a "Creating your demo…"
+  state, reuses the v0.8.2 Topbar auto-select via setToken/setWorkspaceId;
+  Topbar shows "(Demo)" on the workspace; AppShell shows a "You're in the
+  demo — create an account to save your work" banner (driven by the API,
+  not localStorage) whose action signs out of the demo and goes to signup.
+- **Known gap:** demo workspaces are not auto-deleted yet (see TODO in
+  `app/demo.py`) — deleting a workspace needs cascading deletes across
+  every tenant table and belongs in a worker/scheduler, not ad-hoc code.
+  The free Postgres expires 2027-01-03 in any case.
+
+## Phase 8b — signup + workspace selection fix (2026-12-05, v0.8.1) — URGENT
 
 Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
 **pytest: 156 passed (154 Phase 8 baseline + 2 new first-run flow tests).
