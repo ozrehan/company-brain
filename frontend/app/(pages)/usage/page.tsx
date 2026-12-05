@@ -1,17 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId, type EvalRunItem, type Metrics } from "@/lib/api";
-import { EmptyState, ErrorBox, LoadingSkeleton, PageHeader } from "@/components/ui";
-
-function Stat({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="border border-line rounded-lg p-4 bg-white">
-      <div className="text-xs text-muted">{label}</div>
-      <div className="text-lg font-semibold mt-1">{value}</div>
-      {note && <div className="text-xs text-muted mt-1">{note}</div>}
-    </div>
-  );
-}
+import { EmptyState, ErrorBox, LoadingSkeleton, PageHeader, SectionHeading, StatCard } from "@/components/ui";
 
 export default function UsagePage() {
   const [metrics, setMetrics] = useState<Metrics | null>(null);
@@ -35,24 +25,24 @@ export default function UsagePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Usage & Reliability" intro="Real counts from this workspace's database — tasks, jobs, approvals, executions and router decisions. No estimates, no sampled data." />
+      <PageHeader eyebrow="Admin" title="Usage & Reliability" intro="Real counts from this workspace's database — tasks, jobs, approvals, executions and router decisions. No estimates, no sampled data." />
       {loading && <LoadingSkeleton rows={4} />}
       {error && <ErrorBox message={error} onRetry={() => { setLoading(true); setError(null); load(); }} />}
       {!loading && !error && metrics && (
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            <Stat label="Tasks" value={`${metrics.tasks_completed}/${metrics.tasks_total} completed`} note={`${metrics.tasks_failed} failed · ${metrics.tasks_awaiting_approval} awaiting approval`} />
-            <Stat label="Task success rate" value={metrics.task_success_rate === null ? "—" : `${(metrics.task_success_rate * 100).toFixed(1)}%`} note="Completed tasks / all tasks" />
-            <Stat label="Background jobs" value={`${metrics.jobs_done}/${metrics.jobs_total} done`} note={`${metrics.jobs_dead_letter} dead-letter · ${metrics.jobs_queued} queued`} />
-            <Stat label="Verified executions" value={`${metrics.executions_verified}/${metrics.executions_total}`} note={`${metrics.executions_failed} failed · ${metrics.executions_blocked} blocked`} />
-            <Stat label="Approvals" value={`${metrics.approvals_pending} pending`} note={`${metrics.approvals_approved} approved of ${metrics.approvals_total} total`} />
-            <Stat label="Avg agent step latency" value={metrics.avg_step_latency_ms === null ? "—" : `${metrics.avg_step_latency_ms} ms`} note={`${metrics.steps_total} steps · ${metrics.steps_retried} retried`} />
-            <Stat label="Open alerts" value={`${metrics.alerts_open}`} note={`${metrics.alerts_total} total · ${metrics.monitors_enabled}/${metrics.monitors_total} monitors enabled`} />
-            <Stat label="Audit events" value={`${metrics.audit_events}`} note={`${metrics.eval_recommendations_open} eval recommendations open`} />
+            <StatCard label="Tasks completed" value={`${metrics.tasks_completed}/${metrics.tasks_total}`} sub={`${metrics.tasks_failed} failed · ${metrics.tasks_awaiting_approval} awaiting approval`} />
+            <StatCard label="Task success rate" value={metrics.task_success_rate === null ? "—" : `${(metrics.task_success_rate * 100).toFixed(1)}%`} sub="Completed tasks / all tasks" />
+            <StatCard label="Background jobs done" value={`${metrics.jobs_done}/${metrics.jobs_total}`} sub={`${metrics.jobs_dead_letter} dead-letter · ${metrics.jobs_queued} queued`} />
+            <StatCard label="Verified executions" value={`${metrics.executions_verified}/${metrics.executions_total}`} sub={`${metrics.executions_failed} failed · ${metrics.executions_blocked} blocked`} />
+            <StatCard label="Approvals pending" value={`${metrics.approvals_pending}`} sub={`${metrics.approvals_approved} approved of ${metrics.approvals_total} total`} />
+            <StatCard label="Avg agent step latency" value={metrics.avg_step_latency_ms === null ? "—" : `${metrics.avg_step_latency_ms} ms`} sub={`${metrics.steps_total} steps · ${metrics.steps_retried} retried`} />
+            <StatCard label="Open alerts" value={`${metrics.alerts_open}`} sub={`${metrics.alerts_total} total · ${metrics.monitors_enabled}/${metrics.monitors_total} monitors enabled`} />
+            <StatCard label="Audit events" value={`${metrics.audit_events}`} sub={`${metrics.eval_recommendations_open} eval recommendations open`} />
           </div>
 
-          <div className="border border-line rounded-lg p-4 bg-white">
-            <h2 className="font-medium mb-2">Model routing</h2>
+          <div className="card p-5">
+            <SectionHeading title="Model routing" />
             <p className="text-sm text-muted">
               {metrics.router_decisions_recorded} router decisions recorded in this session. By provider:{" "}
               {Object.keys(metrics.router_decisions_by_provider).length === 0
@@ -66,8 +56,8 @@ export default function UsagePage() {
             </p>
           </div>
 
-          <div className="border border-line rounded-lg p-4 bg-white">
-            <h2 className="font-medium mb-2">Router evaluation runs</h2>
+          <div className="card p-5">
+            <SectionHeading title="Router evaluation runs" />
             {evals.length === 0 ? (
               <EmptyState title="No evaluation runs yet" body="Run a router evaluation from the Model Intelligence page and the results will appear here." actionHref="/models" actionLabel="Open Model Intelligence" />
             ) : (
