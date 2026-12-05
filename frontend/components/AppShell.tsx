@@ -99,7 +99,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar onMenuClick={() => setMenuOpen(true)} onPaletteClick={() => setPaletteOpen(true)} />
         {isDemo && !isPublic && (
-          <div className="bg-amber-50 border-b border-amber-200 px-4 md:px-6 py-2 flex flex-wrap items-center gap-2 text-sm">
+          <div className="bg-ink text-white px-4 md:px-6 py-2 flex flex-wrap items-center gap-2 text-sm">
             <span><strong>You&apos;re in the demo.</strong> This is a sample company space — nothing here is saved to a real account, and the demo ends after 60 minutes.</span>
             <button
               className="underline font-medium"
@@ -107,7 +107,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             >Create an account to save your work</button>
           </div>
         )}
-        <main className="p-4 md:p-6 max-w-5xl w-full mx-auto">
+        <main className="p-4 md:p-6 max-w-6xl w-full mx-auto">
           {checked || isPublic ? children : <p className="text-sm text-muted">Loading…</p>}
         </main>
       </div>
