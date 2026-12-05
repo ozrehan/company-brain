@@ -87,6 +87,15 @@ def search(db: Session, tenant_id: str, query: str, top_k: int = 5) -> list[dict
         [cid for cid, _ in sorted(tfidf_scores.items(), key=lambda kv: -kv[1])],
     ]
     fused = _rrf(ranked)
+    # Normalise the fused score so the match % shown in the UI agrees with
+    # the ranking. Raw RRF tops out at ~0.049 (a chunk ranked #1 in all
+    # three lists scores 3 * 1/61), which the UI showed as "Match 5%" for
+    # the best passage while a hard-coded 0.95 profile chunk showed 95%.
+    # A chunk ranked first in every non-empty list now scores 1.0 (100%);
+    # every other chunk is measured against that same ceiling, so the
+    # order of the scores always matches the order of the results.
+    non_empty = [lst for lst in ranked if lst]
+    max_possible = sum(1.0 / (RRF_K + 1) for _ in non_empty) or 1.0
     doc_names = {}
     for c in chunks:
         if c.document_id not in doc_names:
@@ -101,7 +110,7 @@ def search(db: Session, tenant_id: str, query: str, top_k: int = 5) -> list[dict
             "document_id": c.document_id,
             "document_name": doc_names[c.document_id],
             "text": c.text,
-            "score": round(rrf, 4),
+            "score": round(rrf / max_possible, 4),
             "vector": round(vec_scores.get(cid, 0.0), 4),
             "tfidf": round(tfidf_scores.get(cid, 0.0), 4),
             "fts": round(fts_scores.get(cid, 0.0), 4),
