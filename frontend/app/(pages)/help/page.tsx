@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { GLOSSARY, Term } from "@/components/plain";
+import { PageHeader, SectionHeading } from "@/components/ui";
 
 const GUIDES: { id: string; title: string; what: string; steps: { text: string; href: string; link: string }[] }[] = [
   {
@@ -65,41 +66,39 @@ const GUIDES: { id: string; title: string; what: string; steps: { text: string; 
 export default function HelpPage() {
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Help &amp; how-tos</h1>
-        <p className="text-sm text-muted mt-1 max-w-2xl">
-          Company Brain is your company&apos;s shared memory and helper. Upload documents, ask questions in plain
-          English, and give it jobs to do. Everything it answers comes from your own documents — it never invents
-          company facts — and anything risky waits for a person to say yes first.
-        </p>
-      </div>
+      <PageHeader eyebrow="Help" title="Help & how-tos" intro="Short guides for the six things most people do here. Every answer comes from your own documents — never invented — and anything risky waits for a person first."
+        actions={<Link href="/ask" className="btn-primary">Ask a question</Link>} />
 
       <section className="space-y-4">
-        <h2 className="font-medium text-lg">The six things most people do here</h2>
+        <SectionHeading title="The six things most people do here" />
+        <div className="grid md:grid-cols-2 gap-3">
         {GUIDES.map((g) => (
-          <div key={g.id} id={g.id} className="border border-line rounded-lg p-5 bg-white scroll-mt-20">
-            <h3 className="font-medium">{g.title}</h3>
+          <div key={g.id} id={g.id} className="card p-5 scroll-mt-20 flex flex-col">
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="font-medium">{g.title}</h3>
+              <span className="text-xs text-muted shrink-0">{g.steps.length} steps</span>
+            </div>
             <p className="text-sm text-muted mt-1">{g.what}</p>
-            <ol className="list-decimal pl-5 mt-3 space-y-2 text-sm">
+            <ol className="mt-3 space-y-2 text-sm flex-1">
               {g.steps.map((s, i) => (
-                <li key={i}>
-                  {s.text}{" "}
-                  <Link href={s.href} className="underline whitespace-nowrap">{s.link} →</Link>
+                <li key={i} className="flex gap-2">
+                  <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center bg-ink text-white rounded-full text-[11px] font-medium">{i + 1}</span>
+                  <span>{s.text}</span>
                 </li>
               ))}
             </ol>
+            <Link href={g.steps[0].href} className="btn-secondary mt-4 self-start">{g.steps[0].link} →</Link>
           </div>
         ))}
+        </div>
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-medium text-lg">Words you will see around the app</h2>
-        <p className="text-sm text-muted">
-          Click any underlined word anywhere in the app to see the same one-sentence explanation.
-        </p>
-        <dl className="space-y-2">
+        <SectionHeading title="Words you will see around the app" />
+        <p className="text-sm text-muted -mt-1">Click any underlined word anywhere in the app to see the same one-sentence explanation.</p>
+        <dl className="grid md:grid-cols-2 gap-3">
           {GLOSSARY.map((g) => (
-            <div key={g.term} className="border border-line rounded-lg p-3 bg-white text-sm">
+            <div key={g.term} className="card p-4 text-sm">
               <dt className="font-medium"><Term term={g.term} /></dt>
               <dd className="text-muted mt-1">{g.plain}</dd>
             </div>
@@ -107,14 +106,10 @@ export default function HelpPage() {
         </dl>
       </section>
 
-      <section className="border border-line rounded-lg p-5 bg-surface text-sm space-y-2">
+      <section className="card p-5 bg-surface text-sm">
         <h2 className="font-medium">Still stuck?</h2>
-        <p className="text-muted">
-          Check the Dashboard&apos;s “Your first steps” checklist — it shows exactly what your company has not done
-          yet, with a link to do each step. If a page shows an error, try it again; if it keeps failing, tell your
-          workspace admin what you were doing and what the message said.
-        </p>
-        <Link href="/" className="underline inline-block">Back to the Dashboard</Link>
+        <p className="text-muted mt-1">Check the Dashboard&apos;s “Your first steps” checklist — it shows exactly what your company has not done yet, with a link to do each step. If a page keeps failing, tell your workspace admin what you were doing and what the message said.</p>
+        <Link href="/" className="btn-primary inline-block mt-3">Back to the Dashboard</Link>
       </section>
     </div>
   );
