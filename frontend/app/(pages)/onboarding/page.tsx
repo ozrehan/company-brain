@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { api, setToken, setWorkspaceId } from "@/lib/api";
+import { api, getToken, getWorkspaceId, setToken, setWorkspaceId, type Workspace } from "@/lib/api";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -13,7 +13,31 @@ export default function OnboardingPage() {
   const [industry, setIndustry] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState<string | null>(null);
+  // After signing in: the spaces this account already has (may be empty).
+  const [mySpaces, setMySpaces] = useState<Workspace[] | null>(null);
+  const [signedIn, setSignedIn] = useState(false);
+
+  // If this browser is already signed in, show their spaces straight away
+  // instead of making them sign in again or create a duplicate space.
+  useEffect(() => {
+    if (!getToken()) return;
+    api<Workspace[]>("/api/v1/workspaces")
+      .then((list) => {
+        setSignedIn(true);
+        setMySpaces(list);
+        if (list.length > 0 && !getWorkspaceId()) setWorkspaceId(list[0].id);
+      })
+      .catch(() => setSignedIn(true));
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, []);
+
+  function goHome() { router.push("/"); }
+
+  async function loadMySpacesAfterAuth(): Promise<Workspace[]> {
+    const list = await api<Workspace[]>("/api/v1/workspaces");
+    setMySpaces(list);
+    return list;
+  }
 
   async function submitAuth() {
     setBusy(true); setError(null);
@@ -24,7 +48,19 @@ export default function OnboardingPage() {
         : { email, password };
       const res = await api<{ access_token: string }>(path, { method: "POST", body: JSON.stringify(body) });
       setToken(res.access_token);
-      setDone(mode === "register" ? "Account created. Now create your company space below — just your company's name." : "Signed in.");
+      setSignedIn(true);
+      const list = await loadMySpacesAfterAuth();
+      if (mode === "login") {
+        // Returning user: take them straight into their space. Never ask
+        // someone who already has a space to create another one.
+        if (list.length > 0) { setWorkspaceId(list[0].id); goHome(); return; }
+        // Signed in but no space yet — fall through to the create form below.
+        return;
+      }
+      // New account: if they already typed a company name, finish the whole
+      // setup in this one click — account + space — and go to the dashboard.
+      if (wsName.trim()) { await createWorkspace(); return; }
+      // Otherwise show the create-space form below (mySpaces is now []).
     } catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
     finally { setBusy(false); }
   }
@@ -36,9 +72,15 @@ export default function OnboardingPage() {
         method: "POST", body: JSON.stringify({ name: wsName, industry: industry || undefined }),
       });
       setWorkspaceId(ws.id);
-      router.push("/");
+      setMySpaces((prev) => [...(prev || []), { id: ws.id, name: ws.name, industry: industry || null, description: null, role: "owner" }]);
+      goHome();
     } catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
     finally { setBusy(false); }
+  }
+
+  function continueToSpace(ws: Workspace) {
+    setWorkspaceId(ws.id);
+    goHome();
   }
 
   return (
@@ -55,6 +97,22 @@ export default function OnboardingPage() {
       </ol>
       <p className="text-sm text-muted">Already have an account? Use “Sign in”. New to the app? See the <a href="/help" className="underline">Help &amp; how-tos</a> page first.</p>
 
+      {signedIn && mySpaces !== null && mySpaces.length > 0 && (
+        <div className="border border-line rounded-lg p-4 bg-white space-y-3">
+          <h2 className="font-medium">Your company spaces</h2>
+          <p className="text-sm text-muted">Pick one to continue — you are already signed in.</p>
+          <ul className="space-y-2">
+            {mySpaces.map((ws) => (
+              <li key={ws.id} className="flex items-center justify-between gap-3 text-sm border border-line rounded-md px-3 py-2">
+                <span>{ws.name} <span className="text-muted">({ws.role})</span></span>
+                <button onClick={() => continueToSpace(ws)} className="bg-ink text-white text-sm px-3 py-1.5 rounded-md">Continue</button>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-muted">Or create another space below.</p>
+        </div>
+      )}
+
       <div className="border border-line rounded-lg p-4 bg-white space-y-3">
         <div className="flex gap-2">
           <button onClick={() => setMode("register")} className={`text-sm px-3 py-1.5 rounded-md ${mode === "register" ? "bg-ink text-white" : "border border-line"}`}>Create account</button>
@@ -63,14 +121,19 @@ export default function OnboardingPage() {
         <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" />
         {mode === "register" && <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" />}
         <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password (min 8 characters)" type="password" />
-        <button onClick={submitAuth} disabled={busy || !email || !password} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">
+        {mode === "register" && (
+          <input value={wsName} onChange={(e) => setWsName(e.target.value)} placeholder="Company name, e.g. Acme Corp (fills in your company space at the same time)" />
+        )}
+        <button onClick={submitAuth} disabled={busy || !email || !password || (mode === "register" && !name.trim())} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">
           {mode === "register" ? "Create account" : "Sign in"}
         </button>
+        {mode === "register" && <p className="text-xs text-muted">Tip: fill in the company name too and you go straight to your dashboard — no second step.</p>}
       </div>
 
-      {done && (
+      {signedIn && mySpaces !== null && mySpaces.length === 0 && (
         <div className="border border-line rounded-lg p-4 bg-white space-y-3">
-          <p className="text-sm">{done}</p>
+          <h2 className="font-medium">Create your company space</h2>
+          <p className="text-sm text-muted">Your account is ready. One last step: give your company space a name.</p>
           <input value={wsName} onChange={(e) => setWsName(e.target.value)} placeholder="Company name, e.g. Acme Corp" />
           <input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="Industry (optional)" />
           <button onClick={createWorkspace} disabled={busy || !wsName.trim()} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">Create my company space</button>
