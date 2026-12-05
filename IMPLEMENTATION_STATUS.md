@@ -33,6 +33,60 @@ no password, no signup form. Real signup/sign-in are untouched.
   every tenant table and belongs in a worker/scheduler, not ad-hoc code.
   The free Postgres expires 2027-01-03 in any case.
 
+## Phase 9b — visual redesign to match the leading comparables (2026-12-05, v0.9.0)
+
+Rehan asked for the design to match the companies that provide similar
+software, found by scanning them ourselves. Pages actually fetched and
+studied on 2026-12-05 (text fetch of the real pages — no live browser
+available to this agent): glean.com home, moveworks.com home,
+notion.com/product/ai, microsoft.com/en-us/microsoft-365/copilot, plus
+search-based study of Linear's app shell (linear.app patterns via
+teardowns). Gemini for Workspace page fetch failed (404 on the guessed
+URL) — not claimed as scanned.
+
+What was taken from each (layout/UX patterns only — no branding, logos,
+names, marketing copy, or trademarked visuals copied):
+- **Glean (glean.com):** white canvas, one saturated accent for action
+  (ours: black), large light-weight centred hero headline, search-first
+  home, numbered proof points (01/02/03), trust/compliance strip with
+  only true claims, large-number stat rows, prompt→cited-answer example
+  cards. Taken: landing hero + numbered "How it works" + trust strip on
+  /onboarding, large-number StatCards on the dashboard.
+- **Moveworks (moveworks.com):** conversation-first assistant, "search
+  and act in one", proactively surfacing what needs attention. Taken:
+  Ask/Delegate as one command bar, "Needs attention" right rail on the
+  dashboard, answer card with a source-count header.
+- **Notion (notion.com/product/ai):** clean minimal shell, collapsible
+  sidebar, Recents, Cmd+K, governance/security section. Taken: sidebar
+  groups + ⌘K hint, security claims strip, "pick up where you left off".
+- **Microsoft 365 Copilot:** Home brings Chat + Cowork together, recent
+  activity, suggested actions, pick up where you left off, grounded in
+  your work. Taken: dashboard as a Home — greeting + command bar,
+  recent conversations/documents, first-steps checklist in the rail.
+- **Linear (app shell):** fixed left column, dim sidebar to emphasise
+  content, 8pt grid, small radius, borders not shadows for hierarchy,
+  keyboard-first (Cmd+K, g-chords, ? help). Taken: dimmer sidebar,
+  6–8px radius scale, border-based cards, search pill in the topbar.
+- Deliberately NOT copied: Glean's electric-blue branding and customer
+  logos/stats, Moveworks' ServiceNow embedding, Notion's nested pages
+  and paywall patterns, Copilot's Office integration and billing,
+  Linear's dark default and indigo accent.
+
+What changed (frontend only, no backend logic): design tokens in
+`globals.css` + `tailwind.config.js` (pill primary buttons, card,
+eyebrow, display type, 6–8–12px radius); `ui.tsx` gains StatCard +
+SectionHeading and PageHeader gains an eyebrow; Sidebar dimmed with
+⌘K hint and version v0.9.0; Topbar search is now a Glean-style pill
+("Search your company… · Ctrl K"); AppShell demo banner is black/white
+instead of amber and content widened to max-w-6xl; /onboarding is now a
+real landing page (hero + numbered how-it-works + trust strip) with the
+existing auth/demo logic untouched; dashboard is a Copilot-style Home
+(2-column: pick-up-where-you-left-off + needs-attention rail); Ask
+answers get a header (Answer · N sources · provider) and larger type.
+All 22 routes kept, all data still from real backend APIs — no fake
+numbers anywhere. Verified: pytest 165 passed, frontend build passes
+(22 routes).
+
 ## Phase 8b — signup + workspace selection fix (2026-12-05, v0.8.1) — URGENT
 
 Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
