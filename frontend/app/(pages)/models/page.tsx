@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId } from "@/lib/api";
+import { HelpHint, Term, humanize, titleCase } from "@/components/plain";
 
 interface ProviderInfo { provider: string; model: string; configured: boolean; profile: { cost: number; latency_ms: number; max_context: number; strength: number }; }
 
@@ -20,7 +21,7 @@ export default function ModelsPage() {
 
   async function load() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try {
       const data = await api<{ providers: ProviderInfo[]; recent_router_decisions: Record<string, unknown>[] }>(`/api/v1/workspaces/${ws}/models`);
       setProviders(data.providers); setDecisions(data.recent_router_decisions);
@@ -54,21 +55,25 @@ export default function ModelsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Model Intelligence</h1>
-      <p className="text-sm text-muted">The router picks a provider by task type, complexity, sensitivity, cost and latency — and falls back when a provider is unavailable. Sensitive data stays on the local provider.</p>
+      <h1 className="text-2xl font-semibold tracking-tight">AI Models</h1>
+      <p className="text-sm text-muted">Which <Term term="Model">AI engine</Term> answers you, and why. The Brain picks one for each job based on how hard the job is, how private the data is, and what is set up. Private data always stays on the built-in model on this server.</p>
+      <HelpHint title="Do I need to understand this page?">
+        <p>No. Most people never need it. It matters only when your company wants to use an outside AI (such as Claude or Gemini) — that needs an admin to add the company&apos;s key for it.</p>
+      </HelpHint>
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       <div className="grid md:grid-cols-2 gap-3">
         {providers.map((p) => (
           <div key={p.provider} className="border border-line rounded-lg p-4 bg-white">
             <div className="flex justify-between"><div className="font-medium">{p.provider} <span className="text-muted font-normal">/ {p.model}</span></div>
-              <span className={`text-xs px-2 py-1 rounded-full ${p.configured ? "bg-neutral-900 text-white" : "bg-neutral-100"}`}>{p.configured ? "configured" : "not configured"}</span></div>
-            <div className="text-xs text-muted mt-2">Relative cost {p.profile.cost} · latency ~{p.profile.latency_ms} ms · context {p.profile.max_context.toLocaleString()} · strength {p.profile.strength}/5</div>
+              <span className={`text-xs px-2 py-1 rounded-full ${p.configured ? "bg-neutral-900 text-white" : "bg-neutral-100"}`}>{p.configured ? "Ready to use" : "Not set up yet"}</span></div>
+            <div className="text-xs text-muted mt-2">Cost about ${p.profile.cost} per 1,000 words · usually answers in about {p.profile.latency_ms} ms · can read about {Math.round(p.profile.max_context * 0.75).toLocaleString()} words at once · ability {p.profile.strength}/5</div>
           </div>
         ))}
       </div>
       <div className="border border-line rounded-lg p-4 bg-white">
-        <h2 className="font-medium mb-3">Router preview</h2>
+        <h2 className="font-medium mb-3">Try it: which AI would handle this job?</h2>
+        <p className="text-sm text-muted mb-3">Pick a kind of job, how hard it is, and how private the data is — and see which AI the Brain would choose, and why.</p>
         <div className="flex flex-wrap gap-2">
           <select value={taskType} onChange={(e) => setTaskType(e.target.value)}>
             <option value="qa">Q&amp;A</option><option value="classification">Classification</option>
@@ -83,17 +88,23 @@ export default function ModelsPage() {
           </select>
           <button onClick={preview} className="bg-ink text-white text-sm px-3 py-1.5 rounded-md">Preview route</button>
         </div>
-        {routeResult && <pre className="text-sm bg-surface border border-line rounded p-3 mt-3 overflow-auto">{JSON.stringify(routeResult, null, 2)}</pre>}
+        {routeResult && (
+          <div className="text-sm bg-surface border border-line rounded p-3 mt-3 space-y-1">
+            <p>For this job the Brain would use <strong>{titleCase(String((routeResult as Record<string, unknown>).provider ?? ""))}</strong> ({String((routeResult as Record<string, unknown>).model ?? "")}).</p>
+            <p className="text-muted">Why: {String((routeResult as Record<string, unknown>).reason ?? "")}</p>
+            <p className="text-muted">If that one is unavailable, it would try: {Array.isArray((routeResult as Record<string, unknown>).fallback) ? ((routeResult as Record<string, unknown>).fallback as unknown[]).map((f) => humanize(String(f))).join(", ") || "nothing — it would say so" : "nothing — it would say so"}. Estimated cost about ${Number((routeResult as Record<string, unknown>).est_cost ?? 0)} · about {Number((routeResult as Record<string, unknown>).est_latency_ms ?? 0)} ms.</p>
+          </div>
+        )}
       </div>
       {catalog.length > 0 && (
         <div>
-          <h2 className="font-medium mb-2">Model family catalog</h2>
-          <p className="text-sm text-muted mb-2">All families are registered; only configured providers can run. Licences must be verified before enabling a family. Amazon Ergo launched 1 Dec 2026 and needs AWS Bedrock credentials; it cannot run locally.</p>
+          <h2 className="font-medium mb-2">All AI models the Brain knows about</h2>
+          <p className="text-sm text-muted mb-2">Every model is listed here, but only the ones marked “Ready to use” can actually run. Amazon Ergo (launched 1 Dec 2026) needs your company&apos;s Amazon Bedrock details and cannot run on this server.</p>
           <div className="space-y-2">
             {catalog.map((c) => (
               <div key={c.family} className="border border-line rounded-lg p-3 bg-white text-sm">
                 <div className="flex justify-between"><span className="font-medium">{c.family}</span><span className="text-xs px-2 py-1 rounded-full bg-neutral-100">{c.status}</span></div>
-                <p className="text-muted mt-1">{c.note}{c.context_tokens ? ` · context ${c.context_tokens.toLocaleString()} tokens` : ""}{c.backend ? ` · embedding backend: ${c.backend} (${c.model}, ${c.dim}-d)` : ""}</p>
+                <p className="text-muted mt-1">{c.family.includes("Embeddings") ? "How the Brain finds passages that match your question." : c.note}{c.context_tokens ? ` · can read about ${Math.round(c.context_tokens * 0.75).toLocaleString()} words at once` : ""}</p>
               </div>
             ))}
           </div>
@@ -101,21 +112,31 @@ export default function ModelsPage() {
       )}
       {decisions.length > 0 && (
         <div>
-          <h2 className="font-medium mb-2">Recent router decisions</h2>
-          <pre className="text-xs bg-surface border border-line rounded p-3 overflow-auto">{JSON.stringify(decisions, null, 2)}</pre>
+          <h2 className="font-medium mb-2">Recent choices the Brain made</h2>
+          <div className="space-y-2">
+            {decisions.slice(0, 10).map((d, i) => {
+              const r = d as Record<string, unknown>;
+              return (
+                <div key={i} className="text-sm border-b border-line pb-2 flex justify-between gap-3">
+                  <span>{r.task_type ? `${humanize(String(r.task_type))} · ` : ""}{titleCase(String(r.provider ?? ""))}{r.model ? ` (${String(r.model)})` : ""}</span>
+                  <span className="text-muted text-right">{r.reason ? String(r.reason) : ""}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
       <div className="border border-line rounded-lg p-4 bg-white">
-        <h2 className="font-medium mb-2">Router evaluation harness</h2>
-        <p className="text-sm text-muted mb-3">The same five tasks (classification, extraction, analysis, code, sensitive) are run against each available provider and scored on our own tasks — never on public benchmark scores alone. Accuracy means the router picked the expected provider and the completion succeeded.</p>
-        <button onClick={runEval} disabled={evalRunning} className="bg-ink text-white text-sm px-3 py-1.5 rounded-md disabled:opacity-50">{evalRunning ? "Running…" : "Run router eval"}</button>
+        <h2 className="font-medium mb-2">Test: does the Brain pick the right AI?</h2>
+        <p className="text-sm text-muted mb-3">The same five jobs (sorting, pulling out facts, analysis, writing code, handling private data) are tried against each available AI and scored on your own jobs — never on anyone else&apos;s marketing numbers. “Right” means it picked the expected AI and the answer worked.</p>
+        <button onClick={runEval} disabled={evalRunning} className="bg-ink text-white text-sm px-3 py-1.5 rounded-md disabled:opacity-50">{evalRunning ? "Running…" : "Run the test"}</button>
         {evalMsg && <p className="text-sm mt-2">{evalMsg}</p>}
         {evalRuns.length > 0 && (
           <div className="space-y-2 mt-3">
             {evalRuns.slice(0, 10).map((r, i) => (
               <div key={i} className="text-sm flex justify-between border-b border-line pb-1">
-                <span>{r.task_type} · {r.provider} / {r.model}</span>
-                <span className="text-muted">acc {r.accuracy ?? "—"} · {r.latency_ms ?? "—"} ms · ${r.est_cost ?? "—"} · {r.status}</span>
+                <span>{humanize(r.task_type)} · {titleCase(r.provider)} / {r.model}</span>
+                <span className="text-muted">{r.accuracy != null ? `${Math.round(r.accuracy * 100)}% right` : "—"} · {r.latency_ms ?? "—"} ms · ${r.est_cost ?? "—"} · {r.status}</span>
               </div>
             ))}
           </div>
