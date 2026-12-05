@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
 import { api, getWorkspaceId, type ConversationItem, type DocumentItem } from "@/lib/api";
 
 type Entry = { label: string; hint: string; href: string };
@@ -67,21 +68,22 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
     router.push(e.href);
   }
 
-  if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-24 px-4" role="dialog" aria-label="Command palette">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
-      <div className="relative w-full max-w-lg bg-white border border-line rounded-lg shadow-lg overflow-hidden">
-        <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder="Type a command or search…"
-          aria-label="Command palette"
-          className="w-full border-0 px-4 py-3 text-sm focus:ring-0"
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") { e.preventDefault(); setSelected((s) => Math.min(entries.length - 1, s + 1)); }
-            if (e.key === "ArrowUp") { e.preventDefault(); setSelected((s) => Math.max(0, s - 1)); }
-            if (e.key === "Enter" && entries[selected]) go(entries[selected]);
-            if (e.key === "Escape") onClose();
-          }} />
+    <Dialog.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/40" />
+        <Dialog.Content aria-label="Command palette" aria-describedby={undefined}
+          className="fixed z-50 left-1/2 top-24 -translate-x-1/2 w-full max-w-lg bg-white border border-line rounded-lg shadow-lift overflow-hidden focus:outline-none">
+          <Dialog.Title className="sr-only">Command palette</Dialog.Title>
+          <input ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)}
+            placeholder="Type a command or search…"
+            aria-label="Command palette"
+            className="w-full border-0 px-4 py-3 text-sm focus:ring-0"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowDown") { e.preventDefault(); setSelected((s) => Math.min(entries.length - 1, s + 1)); }
+              if (e.key === "ArrowUp") { e.preventDefault(); setSelected((s) => Math.max(0, s - 1)); }
+              if (e.key === "Enter" && entries[selected]) go(entries[selected]);
+            }} />
         <ul className="max-h-80 overflow-y-auto border-t border-line py-1" role="listbox" aria-label="Results">
           {entries.length === 0 && <li className="px-4 py-3 text-sm text-muted">No matching command, page or item.</li>}
           {entries.slice(0, 12).map((e, i) => (
@@ -94,8 +96,9 @@ export default function CommandPalette({ open, onClose }: { open: boolean; onClo
             </li>
           ))}
         </ul>
-        <div className="border-t border-line px-4 py-2 text-xs text-muted">↑↓ to navigate · Enter to open · Esc to close</div>
-      </div>
-    </div>
+          <div className="border-t border-line px-4 py-2 text-xs text-muted">↑↓ to navigate · Enter to open · Esc to close</div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
