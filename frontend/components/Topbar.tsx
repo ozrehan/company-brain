@@ -92,8 +92,9 @@ export default function Topbar({ onMenuClick, onPaletteClick }: { onMenuClick: (
         </div>
       </div>
       <div className="flex items-center gap-2 md:gap-3">
-        <button onClick={onPaletteClick} className="text-sm border border-line rounded-md px-3 py-1.5 hover:bg-surface hidden sm:inline-block" aria-label="Open command palette (Ctrl K)">
-          Search <span className="text-muted">· Ctrl K</span>
+        <button onClick={onPaletteClick} className="hidden sm:flex items-center gap-2 text-sm text-muted border border-line rounded-full bg-surface pl-3 pr-2 py-1.5 hover:bg-white w-44 lg:w-64 justify-between" aria-label="Search your company (Ctrl K)">
+          <span className="truncate">Search your company…</span>
+          <kbd>Ctrl K</kbd>
         </button>
         <Link href="/help" className="text-sm border border-line rounded-md px-3 py-1.5 hover:bg-surface hidden sm:inline-block">Help</Link>
         {me && <span className="text-sm hidden lg:inline-block" title={me.email}>{me.full_name}</span>}
