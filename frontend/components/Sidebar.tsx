@@ -98,7 +98,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
         {!collapsed && (
           <>
             <Link href="/onboarding" onClick={onClose} className="hover:text-ink">Sign in / Onboarding</Link>
-            <div className="mt-1">v0.8.0</div>
+            <div className="mt-1">v0.8.2</div>
           </>
         )}
       </div>
