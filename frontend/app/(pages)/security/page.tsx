@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId, type ApprovalItem } from "@/lib/api";
 import ApprovalCard from "@/components/ApprovalCard";
+import { PageHeader, SectionHeading, StatCard } from "@/components/ui";
 
 interface AuditRow { id: string; event: string; user_id: string | null; detail: Record<string, unknown>; created_at: string; }
 
@@ -27,17 +28,20 @@ export default function SecurityPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Security &amp; Governance</h1>
-      <p className="text-sm text-muted">Who approved what, and the permanent record of everything that happened. Only admins can see this page — other roles see a “not allowed” message.</p>
+      <PageHeader eyebrow="Admin" title="Security & Governance" intro="Who approved what, and the permanent record of everything that happened. Only admins can see this page." />
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard label="Pending approvals" value={`${approvals.length}`} />
+        <StatCard label="Audit events" value={`${audit.length}`} sub="Latest 100 shown" />
+      </div>
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       <section>
-        <h2 className="font-medium mb-3">Pending approvals</h2>
+        <SectionHeading title="Pending approvals" />
         {approvals.length === 0 ? <p className="text-sm text-muted">No pending approvals.</p> :
           <div className="space-y-3">{approvals.map((a) => <ApprovalCard key={a.id} approval={a} onDecided={load} />)}</div>}
       </section>
       <section>
-        <h2 className="font-medium mb-3">Audit log (latest 100)</h2>
+        <SectionHeading title="Audit log (latest 100)" />
         {audit.length === 0 ? <p className="text-sm text-muted">No audit events yet.</p> : (
           <div className="border border-line rounded-lg overflow-auto bg-white">
             <table className="w-full text-sm">
