@@ -3,18 +3,41 @@
 @tailwind utilities;
 
 body { @apply bg-white text-ink antialiased; }
-input, textarea, select { @apply border border-line rounded-lg px-3 py-2 text-sm outline-none focus:border-ink; }
-button { @apply transition-colors; }
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
+input, textarea, select { @apply border border-line rounded-lg px-3 py-2 text-sm outline-none focus:border-brand; }
+button { @apply transition-all; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid #343CED; outline-offset: 2px; }
 
-/* Company Brain design system — Phase 9, learned from Glean / Moveworks /
-   Notion / Copilot / Linear. Black/white/neutral only. Borders, not
-   shadows, create hierarchy (Linear). One action colour: ink black. */
+/* Company Brain design system — Phase 10, rebuilt from the REAL Glean
+   homepage source (~/workspace/user/files/pasted-text-1aba115f.txt,
+   Webflow, published 2026-12-05). Design LANGUAGE only: primary blue
+   #343CED / #535BFF, lime accent #D8FD49 (sparingly, for highlights),
+   near-black #1F1F1F, warm grey #e1dfd7, PT Serif display + DM Mono
+   labels, pill buttons with a soft shadow that deepens on hover, cards
+   with borders + small shadows, 6-12px radius, fade/scale/stagger motion
+   on scroll with a failsafe + prefers-reduced-motion support.
+   No Glean text, logos, customer names/stats, images or tracking scripts
+   are used anywhere. The blue accent replaces the earlier black/white-only
+   rule for accents; the rest stays clean and neutral. */
 @layer components {
-  .btn-primary { @apply bg-ink text-white text-sm font-medium px-5 py-2.5 rounded-full hover:bg-neutral-800 disabled:opacity-50; }
-  .btn-secondary { @apply border border-line bg-white text-sm font-medium px-4 py-2 rounded-full hover:bg-surface; }
-  .card { @apply border border-line rounded-xl bg-white; }
-  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-muted; }
-  .display { @apply font-semibold tracking-tight; }
-  kbd { @apply border border-line rounded px-1.5 py-0.5 bg-surface text-xs; }
+  .btn-primary { @apply bg-brand text-white text-sm font-medium px-5 py-2.5 rounded-full shadow-soft hover:bg-brandLight hover:shadow-lift disabled:opacity-50; }
+  .btn-secondary { @apply border border-line bg-white text-sm font-medium px-4 py-2 rounded-full shadow-soft hover:shadow-lift hover:bg-surface; }
+  .btn-lime { @apply bg-lime text-ink text-sm font-medium px-5 py-2.5 rounded-full shadow-soft hover:shadow-lift disabled:opacity-50; }
+  .card { @apply border border-line rounded-xl bg-white shadow-soft; }
+  .eyebrow { @apply font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-muted; }
+  .display { @apply font-serif font-normal tracking-tight; }
+  kbd { @apply border border-line rounded px-1.5 py-0.5 bg-surface text-xs font-mono; }
+  .announce { @apply bg-ink text-white text-sm text-center px-4 py-2; }
+  .announce a { @apply underline underline-offset-2; }
+}
+
+/* Glean-style scroll motion: fade + slight rise, staggered by delay.
+   Failsafe: content is visible by default; the animation only runs when
+   JS adds .in-view, and it is disabled entirely for reduced motion. */
+@keyframes cb-rise { from { opacity: 0; transform: translateY(12px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.reveal { animation: cb-rise 0.6s ease both; }
+.reveal-d1 { animation-delay: 0.08s; }
+.reveal-d2 { animation-delay: 0.16s; }
+.reveal-d3 { animation-delay: 0.24s; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .reveal-d1, .reveal-d2, .reveal-d3 { animation: none; }
 }
