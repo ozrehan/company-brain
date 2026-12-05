@@ -1,9 +1,13 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import Topbar from "@/components/Topbar";
 import CommandPalette from "@/components/CommandPalette";
+import { getToken, getWorkspaceId } from "@/lib/api";
+
+// Pages anyone may open without signing in.
+const PUBLIC_PATHS = ["/onboarding", "/help"];
 
 const GO_KEYS: Record<string, string> = {
   d: "/", a: "/ask", t: "/tasks", n: "/notifications", s: "/search",
@@ -12,11 +16,25 @@ const GO_KEYS: Record<string, string> = {
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [checked, setChecked] = useState(false);
   const awaitingG = useRef(false);
+
+  // Route guard: a product must never show a working-looking dashboard to
+  // someone with no account or no company space. Send them to onboarding,
+  // which now either continues into their existing space or creates one.
+  // Runs on every navigation so a sign-out or a cleared browser store
+  // cannot strand the user on a dead page.
+  useEffect(() => {
+    if (PUBLIC_PATHS.includes(pathname)) { setChecked(true); return; }
+    if (!getToken()) { router.replace("/onboarding"); return; }
+    if (!getWorkspaceId()) { router.replace("/onboarding"); return; }
+    setChecked(true);
+  }, [pathname, router]);
 
   useEffect(() => {
     try { setCollapsed(localStorage.getItem("cb_sidebar_collapsed") === "1"); } catch { /* ignore */ }
@@ -55,12 +73,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [paletteOpen, helpOpen, router]);
 
+  const isPublic = PUBLIC_PATHS.includes(pathname);
+
   return (
     <div className="flex min-h-screen">
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} collapsed={collapsed} onToggleCollapse={toggleCollapsed} />
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar onMenuClick={() => setMenuOpen(true)} onPaletteClick={() => setPaletteOpen(true)} />
-        <main className="p-4 md:p-6 max-w-5xl w-full mx-auto">{children}</main>
+        <main className="p-4 md:p-6 max-w-5xl w-full mx-auto">
+          {checked || isPublic ? children : <p className="text-sm text-muted">Loading…</p>}
+        </main>
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       {helpOpen && (
