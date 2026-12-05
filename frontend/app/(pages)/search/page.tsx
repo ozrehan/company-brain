@@ -15,7 +15,7 @@ export default function SearchPage() {
 
   async function search() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); return; }
     if (!q.trim()) return;
     setLoading(true); setError(null); setSearched(true);
     try {
@@ -34,7 +34,7 @@ export default function SearchPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Search" intro="Search everything in this workspace: company memory facts, documents and tasks. Results come from the live database — nothing is indexed from outside your workspace." />
+      <PageHeader title="Search" intro="Search everything in your company space: remembered facts, documents and jobs. Results come only from your own company — never from anyone else&apos;s." />
       <div className="flex gap-2">
         <input className="flex-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search people, topics, documents, tasks…"
           aria-label="Search workspace" onKeyDown={(e) => { if (e.key === "Enter") search(); }} />
