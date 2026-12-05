@@ -107,27 +107,67 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Get started</h1>
-      <p className="text-sm text-muted">Set up your company in about five minutes. A “company space” is your company&apos;s private area in Company Brain — everything in it belongs to your company only.</p>
-      <ol className="text-sm text-muted list-decimal pl-5 space-y-1">
-        <li>Create your account below.</li>
-        <li>Create your company space — just your company&apos;s name.</li>
-        <li>Upload your first document (Company Knowledge).</li>
-        <li>Ask the Brain your first question (Ask AI).</li>
-        <li>Add colleagues and choose what each person can do (Team &amp; Roles) — an admin does this later.</li>
-        <li>Link apps you already use, such as Gmail or Slack (Integrations) — optional, needs your company&apos;s sign-in details.</li>
-      </ol>
-      <p className="text-sm text-muted">Already have an account? Use “Sign in”. New to the app? See the <a href="/help" className="underline">Help &amp; how-tos</a> page first.</p>
+    <div className="space-y-10 max-w-4xl">
+      {/* Landing hero — Glean pattern: one plain promise, large light-weight
+          headline, one primary action, then proof. Our own copy only. */}
+      <header className="pt-2 md:pt-6 text-center">
+        <p className="eyebrow">Company Brain — AI Operating System</p>
+        <h1 className="display text-4xl md:text-5xl font-light mt-3 leading-tight">
+          Your company&apos;s brain.<br />Ask it anything.
+        </h1>
+        <p className="text-muted mt-4 max-w-xl mx-auto">
+          Upload your company&apos;s documents and Company Brain answers questions
+          from them — with the exact passage shown, so anyone can check it.
+          Give it jobs, and it does the safe parts itself and asks you first
+          before anything risky.
+        </p>
+        <p className="text-sm text-muted mt-3">
+          Set up in about five minutes. A “company space” is your company&apos;s
+          private area — everything in it belongs to your company only.
+        </p>
+      </header>
 
-      <div className="border border-line rounded-lg p-4 bg-white space-y-3">
+      {/* How it works — Glean's numbered proof points, our own steps. */}
+      <section aria-label="How it works">
+        <div className="grid md:grid-cols-3 gap-3">
+          {[
+            ["01", "Upload your documents", "Handbooks, sales files, memos, policies — the Brain can only answer from what you give it."],
+            ["02", "Ask in plain English", "“What is our holiday leave policy?” Every answer shows its source, and the Brain says so when no document covers it."],
+            ["03", "Delegate work", "Give it a job — research, a draft, a plan. It breaks the job into steps and asks you before anything risky."],
+          ].map(([n, title, body]) => (
+            <div key={n} className="card p-5">
+              <div className="text-2xl font-light text-muted">{n}</div>
+              <h2 className="font-medium mt-2">{title}</h2>
+              <p className="text-sm text-muted mt-1">{body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Trust strip — Glean / Notion pattern: security stated plainly, only
+          claims that are actually true of this product. */}
+      <section aria-label="Built for companies" className="card p-5">
+        <h2 className="font-medium">Built for companies, not just demos</h2>
+        <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2 mt-3 text-sm text-muted">
+          <li><span className="text-ink font-medium">Private by design.</span> Each company space is isolated — your documents are never shown to another company.</li>
+          <li><span className="text-ink font-medium">Every answer is checkable.</span> Citations point to the exact passage in your own documents.</li>
+          <li><span className="text-ink font-medium">Nothing risky without you.</span> Approvals gate every high-risk action, and the activity log records everything done.</li>
+          <li><span className="text-ink font-medium">Your data trains nothing.</span> The Brain never uses your documents to train a model unless you opt in.</li>
+        </ul>
+      </section>
+
+      <div className="card p-5 bg-surface space-y-3">
         <h2 className="font-medium">Just looking around?</h2>
         <p className="text-sm text-muted">Explore the demo — no account needed. You get a demo company space (Acme Corp) already filled with sample documents, so you can ask the Brain questions and try tasks right away. The demo lasts 60 minutes and nothing in it is saved to a real account.</p>
-        <button onClick={startDemo} disabled={demoBusy || busy} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">
+        <button onClick={startDemo} disabled={demoBusy || busy} className="btn-primary disabled:opacity-50">
           {demoBusy ? "Creating your demo…" : "Explore the demo — no account needed"}
         </button>
         {demoBusy && <p className="text-sm text-muted" aria-live="polite">Creating your demo… This can take up to a minute the first time while the server wakes up — please wait, don&apos;t close the page.</p>}
       </div>
+
+      <section aria-label="Get started" className="space-y-4 max-w-xl mx-auto w-full">
+        <h2 className="display text-2xl text-center">Get started</h2>
+        <p className="text-sm text-muted text-center">Already have an account? Use “Sign in”. New to the app? See the <a href="/help" className="underline">Help &amp; how-tos</a> page first.</p>
 
       {signedIn && mySpaces !== null && mySpaces.length > 0 && (
         <div className="border border-line rounded-lg p-4 bg-white space-y-3">
@@ -157,7 +197,7 @@ export default function OnboardingPage() {
           {mode === "register" && (
             <input value={wsName} onChange={(e) => setWsName(e.target.value)} placeholder="Company name, e.g. Acme Corp (fills in your company space at the same time)" />
           )}
-          <button onClick={submitAuth} disabled={busy || !email || !password || (mode === "register" && !name.trim())} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">
+          <button onClick={submitAuth} disabled={busy || !email || !password || (mode === "register" && !name.trim())} className="btn-primary disabled:opacity-50">
             {busy && busyLabel ? busyLabel : mode === "register" ? "Create account" : "Sign in"}
           </button>
           {busy && <p className="text-sm text-muted" aria-live="polite">{busyLabel} This can take up to a minute the first time while the server wakes up — please wait, don&apos;t close the page.</p>}
@@ -179,6 +219,7 @@ export default function OnboardingPage() {
         </div>
       )}
       {error && <p className="text-sm text-red-700">{error}</p>}
+      </section>
     </div>
   );
 }
