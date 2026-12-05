@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId, type DocumentItem } from "@/lib/api";
 import { HelpHint, humanize, statusWords, titleCase } from "@/components/plain";
+import { PageHeader, SectionHeading, StatCard } from "@/components/ui";
 
 interface Version { id: string; version: number; status: string; example_count: number; dedup_removed: number; pii_flagged: boolean; pii_types: string[]; quality_report: Record<string, unknown>; schema: Record<string, unknown>; }
 interface Dataset { id: string; name: string; description: string | null; consent_given: boolean; retention_days: number | null; pii_redact: boolean; source_document_ids: string[]; versions: Version[]; }
@@ -86,13 +87,27 @@ export default function TrainingPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Teach the Brain</h1>
-      <p className="text-sm text-muted">Teach the Brain to sort your company&apos;s questions your way — for example, telling a pricing question from a retention question — by showing it labelled examples.</p>
-      <div className="border border-line rounded-lg p-4 bg-surface text-sm space-y-2">
-        <p><strong>What training does:</strong> it teaches the Brain to <em>sort</em> things (which kind of question is this?). It learns only from examples you label, and what it learns is tested and scored before it ever goes live.</p>
-        <p><strong>What training does NOT do:</strong> it does not change any facts. Answers still come from your documents — training only helps the Brain pick the right kind of answer faster. It also never sends your data anywhere else: your examples train only your company&apos;s Brain, never another company&apos;s, and never a shared or cloud model unless you explicitly agree (the tick-box below, off by default).</p>
-        <p><strong>Approval is needed, twice:</strong> a teaching set must be approved before training starts, and a trained version must be approved again before it goes live. Nothing here happens on its own.</p>
-        <p><strong>Big-model training is not possible on this server:</strong> fully retraining a large model (for example an Amazon Ergo-class model) needs cloud computers with graphics cards and your company&apos;s Amazon details. A cloud training job will fail with that explanation until those details are added. Advanced on-server training also needs a graphics card, which this server does not have.</p>
+      <PageHeader eyebrow="Training Centre" title="Teach the Brain" intro="Show the Brain labelled examples so it sorts your company's questions your way — pricing from retention, for example. Nothing trains or goes live without approval." />
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <StatCard label="Teaching sets" value={`${datasets.length}`} />
+        <StatCard label="Teaching runs" value={`${jobs.length}`} />
+        <StatCard label="Versions live now" value={`${deployed.length}`} />
+        <StatCard label="Warnings" value={`${drift.length}`} sub={drift.length ? "Check them before teaching again" : "No warnings"} />
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-3">
+        {[
+          ["What training does", "Teaches the Brain to sort things — which kind of question is this? It learns only from examples you label, and is tested and scored before it ever goes live."],
+          ["What it does NOT do", "It never changes any facts. Answers still come from your documents. Your examples train only your company's Brain — never another company's, and never a cloud model unless you tick the box below."],
+          ["Approval is needed, twice", "A teaching set must be approved before training starts, and a trained version approved again before it goes live. Nothing here happens on its own."],
+          ["Big-model training", "Fully retraining a large model needs cloud computers with graphics cards and your company's Amazon details. A cloud job will fail with that explanation until those details are added."],
+        ].map(([t, b]) => (
+          <div key={t} className="card p-4">
+            <h2 className="font-medium text-sm">{t}</h2>
+            <p className="text-sm text-muted mt-1">{b}</p>
+          </div>
+        ))}
       </div>
       <HelpHint title="New to this? Start here" href="/help#train">
         <p>1. Make a teaching set with a few labelled examples. 2. Get it approved. 3. Run the teaching. 4. Check the score. 5. Approve it to go live — or roll it back.</p>
@@ -122,7 +137,7 @@ export default function TrainingPage() {
       {msg && <p className="text-sm border border-line rounded-lg p-3 bg-surface">{msg}</p>}
 
       <section>
-        <h2 className="font-medium mb-3">Teaching sets &amp; versions</h2>
+        <SectionHeading title="Teaching sets & versions" />
         {datasets.length === 0 && !loading && <p className="text-sm text-muted">No teaching sets yet. Make your first one above.</p>}
         <div className="space-y-3">
           {datasets.map((d) => (
@@ -168,7 +183,7 @@ export default function TrainingPage() {
       </section>
 
       <section>
-        <h2 className="font-medium mb-3">Teaching runs &amp; scores</h2>
+        <SectionHeading title="Teaching runs & scores" />
         {jobs.length === 0 && <p className="text-sm text-muted">No teaching runs yet. Approve a teaching set version, then start teaching.</p>}
         <div className="space-y-3">
           {jobs.map((j) => (
@@ -202,7 +217,8 @@ export default function TrainingPage() {
       </section>
 
       <section>
-        <h2 className="font-medium mb-3">Try two versions side by side {deployed.length >= 2 && <span className="text-xs text-muted">(2 live versions available)</span>}</h2>
+        <SectionHeading title="Try two versions side by side" />
+        {deployed.length >= 2 && <p className="text-xs text-muted -mt-2 mb-2">2 live versions available</p>}
         {abs.length === 0 && <p className="text-sm text-muted">No side-by-side tests yet. Make two versions live, then start one to see which gets more right.</p>}
         {completed.length >= 1 && deployed.length >= 1 && (
           <button onClick={() => { const a = deployed[0] || completed[0]; const b = completed.find((j) => j.id !== a.id) || deployed[1]; if (a && b) act("/training/ab-tests", "POST", { job_a_id: a.id, job_b_id: b.id, traffic_split_b: 0.5 }); }} className="border border-line text-xs px-2 py-1 rounded mb-2">Start a side-by-side test (first two versions, half the questions each)</button>
