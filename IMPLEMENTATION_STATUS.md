@@ -1,9 +1,78 @@
-# Implementation Status — Phase 10 release (Ask AI answer quality)
+# Implementation Status — Phase 10b release (Glean-source redesign + fastembed + Radix)
 
 Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
-**pytest: 169 passed (165 v0.9.0 baseline + 4 new answer-quality tests).
-Frontend `npm run build`: succeeds, 23 routes.** Live demo answer
-re-verified by curl against the public backend after deploy (see Phase 10).
+**pytest: 172 passed (169 v0.9.1 baseline + 3 new fastembed tests).
+Frontend `npm run build`: succeeds, 23 routes.**
+
+## Phase 10b — Glean-source redesign + open-source reliability (2026-12-06, v0.10.0)
+
+Rehan sent the REAL Glean homepage source (~/workspace/user/files/
+pasted-text-1aba115f.txt, 786 KB, Webflow, published 2026-12-05). Design
+tokens were extracted from it and verified in the file: primary blue
+#343CED (17 uses) / #535BFF, lime accent #D8FD49, near-black #1F1F1F,
+warm grey #e1dfd7; PT Serif display + DM Mono labels; H1 "Complete
+context that makes AI work at enterprise scale."; large-number stat rows
+(40+ LLMs, 110 hrs saved/user/year, 93% adoption, 275+ connectors,
+3+ billion searches, 99.9% uptime); announcement banner; trust strip
+(ISO 42001, HIPAA, TX-RAMP, SOC 2 Type II, ISO 27001, GDPR); pill
+buttons with a soft shadow deepening on hover; fade/scale/stagger motion
+with a failsafe + prefers-reduced-motion support.
+
+Applied to Company Brain (design LANGUAGE only):
+- Colours/fonts in tailwind.config.js + globals.css: brand #343CED,
+  brandLight #535BFF, lime #D8FD49, ink #1F1F1F, warm line #e1dfd7;
+  PT Serif display + DM Mono labels via open Google Fonts (system
+  fallbacks if the font CDN is unreachable). The blue accent replaces
+  the earlier black/white-only rule for accents.
+- Pill primary buttons in brand blue with the soft-shadow hover lift;
+  StatCard numbers now large PT Serif display type; PageHeader titles
+  serif; sidebar active item + badges in brand blue.
+- Onboarding landing: announcement strip (only a TRUE claim — the demo
+  needs no account), centred serif hero with a lime highlight, numbered
+  how-it-works, new "Built for every team" industry/department cards in
+  our own words (Support/Sales/HR/Finance/Engineering/Operations),
+  trust strip with only true claims (unchanged). Dashboard hero is serif;
+  Ask/Delegate tabs use the brand colour.
+- Motion: .reveal fade+rise with stagger delays, disabled under
+  prefers-reduced-motion.
+Deliberately NOT copied: any Glean text (headlines, copy), logos,
+customer names or stats, images, trademarks, or proprietary scripts
+(Osano, Qualified, VWO, GTM/cheq tracking). No compliance badges we do
+not hold. Every number on our pages still comes from the real backend.
+
+Open-source projects combined (measured, with fallbacks):
+- fastembed 0.9.1 (Qdrant, Apache-2.0) — CPU-only ONNX neural
+  embeddings, BAAI/bge-small-en-v1.5, 384-d, ~65 MB model, no torch.
+  Replaces the hashed TF-IDF backend as primary when its model is
+  cached (or EMBEDDING_BACKEND=fastembed); EMBEDDING_BACKEND=hashed
+  forces the fallback. Measured 2026-12-06 on the 5 demo docs (17
+  chunks): top-1 chunk correct on all 3 test questions, same as hashed,
+  but at 0.72-0.87 instead of 0.11-0.16 — i.e. signal far above noise.
+  Two honest findings while integrating: (1) neural cosine has a high
+  baseline (~0.45-0.55 for unrelated text), so the vector-search
+  relevance floor is now backend-dependent — 0.60 for neural backends,
+  0.05 for hashed — measured on the demo docs; (2) the model download
+  (~5 min on this box's slow egress) is only attempted when cached or
+  explicitly requested, so a fresh deploy never hangs a request — it
+  silently uses hashed TF-IDF instead. Tests: tests/test_fastembed.py
+  (3 new: backend-when-cached, deterministic+separated vectors,
+  env-forced hashed fallback). On Render the model is NOT vendored in
+  the repo, so the live backend will use hashed TF-IDF until someone
+  sets EMBEDDING_BACKEND=fastembed (one slow first load) — stated
+  honestly, not claimed otherwise.
+- Radix UI primitives (MIT) — @radix-ui/react-dropdown-menu 2.1.16 and
+  @radix-ui/react-dialog 1.1.14. Replaced the hand-rolled workspace
+  <select> in the Topbar with an accessible Radix dropdown menu
+  (keyboard navigation, focus management, checkmark on the current
+  space) and the hand-rolled CommandPalette overlay with a Radix Dialog
+  (focus trap, Escape handling, portal). No paid service, no GPU.
+- Fonts: PT Serif + DM Mono + Inter via Google Fonts (OFL/Apache-2.0),
+  with system fallbacks.
+
+Known limits (unchanged): live sync needs Rehan's OAuth creds; cloud
+models need keys; free Postgres expires 2027-01-03; uploads do not
+survive redeploy; fastembed is not active on Render until its model is
+downloaded there (see above).
 
 ## Phase 10 — Ask AI answer quality + loading/copy nits (2026-12-05, v0.9.1)
 
