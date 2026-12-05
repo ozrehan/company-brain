@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import Topbar from "@/components/Topbar";
 import CommandPalette from "@/components/CommandPalette";
-import { getToken, getWorkspaceId } from "@/lib/api";
+import { api, clearWorkspaceId, getToken, getWorkspaceId, setToken, type Workspace } from "@/lib/api";
 
 // Pages anyone may open without signing in.
 const PUBLIC_PATHS = ["/onboarding", "/help"];
@@ -22,7 +22,25 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [checked, setChecked] = useState(false);
+  // True when the selected company space is a no-login demo space, so the
+  // banner below can say so. Read from the API (not localStorage) so it
+  // is right after a reload or in another tab too.
+  const [isDemo, setIsDemo] = useState(false);
   const awaitingG = useRef(false);
+
+  useEffect(() => {
+    async function checkDemo() {
+      if (!getToken()) { setIsDemo(false); return; }
+      try {
+        const list = await api<Workspace[]>("/api/v1/workspaces");
+        const id = getWorkspaceId();
+        setIsDemo(!!list.find((w) => w.id === id)?.is_demo);
+      } catch { setIsDemo(false); }
+    }
+    checkDemo();
+    window.addEventListener("cb-auth-changed", checkDemo);
+    return () => window.removeEventListener("cb-auth-changed", checkDemo);
+  }, [pathname]);
 
   // Route guard: a product must never show a working-looking dashboard to
   // someone with no account or no company space. Send them to onboarding,
@@ -80,6 +98,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} collapsed={collapsed} onToggleCollapse={toggleCollapsed} />
       <div className="flex-1 min-w-0 flex flex-col">
         <Topbar onMenuClick={() => setMenuOpen(true)} onPaletteClick={() => setPaletteOpen(true)} />
+        {isDemo && !isPublic && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 md:px-6 py-2 flex flex-wrap items-center gap-2 text-sm">
+            <span><strong>You&apos;re in the demo.</strong> This is a sample company space — nothing here is saved to a real account, and the demo ends after 60 minutes.</span>
+            <button
+              className="underline font-medium"
+              onClick={() => { setToken(null); clearWorkspaceId(); router.push("/onboarding"); }}
+            >Create an account to save your work</button>
+          </div>
+        )}
         <main className="p-4 md:p-6 max-w-5xl w-full mx-auto">
           {checked || isPublic ? children : <p className="text-sm text-muted">Loading…</p>}
         </main>
