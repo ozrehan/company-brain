@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { api, getWorkspaceId, type TaskItem } from "@/lib/api";
 import TaskCard from "@/components/TaskCard";
 import { HelpHint, jobKindWords, statusWords } from "@/components/plain";
-import { PageHeader, SectionHeading, StatCard } from "@/components/ui";
+import { LoadingSkeleton, PageHeader, SectionHeading, StatCard } from "@/components/ui";
 
 interface JobItem { id: string; kind: string; ref_id: string | null; status: string; attempts: number; error: string | null; created_at: string; }
 interface ExecutionItem { id: string; action: string; status: string; delivery: string | null; artefact_path: string | null; artefact_kind: string | null; verified: boolean; }
@@ -54,6 +54,18 @@ export default function TasksPage() {
     finally { setCreating(false); }
   }
 
+  // While loading, show skeletons — never zeroed stats. The numbers above
+  // are real counts, so showing 0s for ~15s while the free server wakes
+  // would look like the company has no jobs at all.
+  if (loading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader eyebrow="Work" title="Tasks" intro="Jobs you gave the Brain. Each job is broken into steps you can follow — and if a step needs your answer or approval, the job waits for you." />
+        <LoadingSkeleton rows={5} />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader eyebrow="Work" title="Tasks" intro="Jobs you gave the Brain. Each job is broken into steps you can follow — and if a step needs your answer or approval, the job waits for you." />
@@ -74,9 +86,8 @@ export default function TasksPage() {
         <input type="checkbox" checked={asyncMode} onChange={(e) => setAsyncMode(e.target.checked)} />
         Run in the background — I will come back later (this page updates itself)
       </label>
-      {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
-      {!loading && tasks.length === 0 && !error && <p className="text-sm text-muted">No jobs yet. Describe one above — for example, “Find out why retention dropped and draft a plan to fix it”.</p>}
+      {tasks.length === 0 && !error && <p className="text-sm text-muted">No jobs yet. Describe one above — for example, “Find out why retention dropped and draft a plan to fix it”.</p>}
       {tasks.length > 0 && (
         <div className="flex gap-2" role="tablist" aria-label="Task view">
           <button role="tab" aria-selected={view === "list"} onClick={() => setView("list")} className={`text-sm px-3 py-1.5 rounded-md border border-line ${view === "list" ? "bg-ink text-white" : "bg-white"}`}>List</button>
