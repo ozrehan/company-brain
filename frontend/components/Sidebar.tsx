@@ -4,34 +4,35 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { api, getWorkspaceId, type AlertItem, type ApprovalItem } from "@/lib/api";
 
-const GROUPS: { heading: string; items: { href: string; label: string; badge?: "approvals" | "alerts" }[] }[] = [
+const GROUPS: { heading: string; items: { href: string; label: string; desc: string; badge?: "approvals" | "alerts" }[] }[] = [
   { heading: "Overview", items: [
-    { href: "/", label: "Dashboard" },
-    { href: "/notifications", label: "Notifications", badge: "alerts" },
-    { href: "/approvals", label: "Approvals", badge: "approvals" },
-    { href: "/activity", label: "Activity" },
+    { href: "/", label: "Dashboard", desc: "Your company at a glance" },
+    { href: "/help", label: "Help & how-tos", desc: "Step-by-step guides" },
+    { href: "/notifications", label: "Notifications", desc: "Warnings the Brain raised", badge: "alerts" },
+    { href: "/approvals", label: "Approvals", desc: "Say yes or no first", badge: "approvals" },
+    { href: "/activity", label: "Activity", desc: "Record of everything done" },
   ]},
   { heading: "Work", items: [
-    { href: "/ask", label: "Ask AI" },
-    { href: "/tasks", label: "Tasks & Execution" },
-    { href: "/decisions", label: "Decisions" },
-    { href: "/workflows", label: "Workflows" },
+    { href: "/ask", label: "Ask AI", desc: "Ask about your company" },
+    { href: "/tasks", label: "Tasks", desc: "Jobs you gave the Brain" },
+    { href: "/decisions", label: "Decisions", desc: "Choices made, and why" },
+    { href: "/workflows", label: "Workflows", desc: "Jobs across teams" },
   ]},
   { heading: "Knowledge", items: [
-    { href: "/search", label: "Search" },
-    { href: "/knowledge", label: "Company Knowledge" },
-    { href: "/memory", label: "Company Memory" },
-    { href: "/agents", label: "AI Agents" },
+    { href: "/search", label: "Search", desc: "Find facts and files" },
+    { href: "/knowledge", label: "Company Knowledge", desc: "Your uploaded documents" },
+    { href: "/memory", label: "Company Memory", desc: "What the Brain remembers" },
+    { href: "/agents", label: "AI Agents", desc: "Specialist helpers" },
   ]},
   { heading: "Admin", items: [
-    { href: "/team", label: "Team & Roles" },
-    { href: "/integrations", label: "Integrations" },
-    { href: "/models", label: "Model Intelligence" },
-    { href: "/training", label: "Data & Training Centre" },
-    { href: "/analytics", label: "Analytics" },
-    { href: "/usage", label: "Usage & Reliability" },
-    { href: "/security", label: "Security & Governance" },
-    { href: "/settings", label: "Settings" },
+    { href: "/team", label: "Team & Roles", desc: "Who can do what" },
+    { href: "/integrations", label: "Integrations", desc: "Links to your other apps" },
+    { href: "/models", label: "AI Models", desc: "Which AI answers you" },
+    { href: "/training", label: "Teach the Brain", desc: "Train it on your examples" },
+    { href: "/analytics", label: "Analytics", desc: "Numbers from your files" },
+    { href: "/usage", label: "Usage & Health", desc: "How much it is used" },
+    { href: "/security", label: "Security", desc: "Rules and safety checks" },
+    { href: "/settings", label: "Settings", desc: "Your company space" },
   ]},
 ];
 
@@ -78,9 +79,12 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
                     <span className="w-7 h-7 flex items-center justify-center border border-line rounded-md text-xs font-medium" aria-label={item.label}>{item.label.charAt(0)}</span>
                   ) : (
                     <>
-                      <span>{item.label}</span>
+                      <span className="min-w-0">
+                        <span className="block">{item.label}</span>
+                        <span className="block text-xs text-muted font-normal">{item.desc}</span>
+                      </span>
                       {badge !== null && badge > 0 && (
-                        <span className="text-[11px] font-medium bg-ink text-white rounded-full px-2 py-0.5" aria-label={`${badge} pending`}>{badge}</span>
+                        <span className="text-[11px] font-medium bg-ink text-white rounded-full px-2 py-0.5 shrink-0" aria-label={`${badge} pending`}>{badge}</span>
                       )}
                     </>
                   )}
@@ -94,7 +98,7 @@ export default function Sidebar({ open, onClose, collapsed, onToggleCollapse }: 
         {!collapsed && (
           <>
             <Link href="/onboarding" onClick={onClose} className="hover:text-ink">Sign in / Onboarding</Link>
-            <div className="mt-1">Phase 7 · v0.7.0</div>
+            <div className="mt-1">v0.8.0</div>
           </>
         )}
       </div>
