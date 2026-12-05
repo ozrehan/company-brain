@@ -1,0 +1,7 @@
+Acme Returns and Holiday Policy — Verify Test Corp
+
+Holiday leave: every employee gets 24 days of paid holiday leave per year, plus public holidays. Leave must be approved by your manager at least one week in advance.
+
+Returns: customers can return a product within 30 days of delivery for a full refund, as long as the product is unused and in its original packaging. Refunds are paid within 7 working days of the returned item arriving at our warehouse.
+
+Customer retention: retention fell from 97.9% in Q2 to 96.6% in Q3, while churn rose from 2.1% to 3.4%. The main reason was slow support response times after the pricing change.
