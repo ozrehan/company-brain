@@ -1,0 +1,23 @@
+Acme Corp — Q3 Sales and Retention Memo [SAMPLE DOCUMENT FOR TESTING]
+
+To: Executive team
+From: Marcus Lee, Head of Sales
+Subject: Q3 retention review
+
+Customer retention dropped this quarter. Monthly churn rose from 2.1% in Q2
+to 3.4% in Q3. The retention rate fell from 97.9% to 96.6%.
+
+The main cause identified by the Support team is slow response times. Average
+first response time in Support increased from 4 hours to 11 hours in Q3,
+because two support agents left and were not replaced.
+
+The second cause is a pricing complaint: 18 customers said the new Pro tier
+price of $99 per month is too high compared with the previous $79 per month.
+
+Renewals: 214 customers renewed in Q3, down from 231 in Q2. New signups were
+96 in Q3, up from 88 in Q2, so the drop is a retention problem, not an
+acquisition problem.
+
+Recommended actions: hire two replacement support agents, offer a temporary
+loyalty discount of 10% to at-risk Pro tier customers, and publish a clear
+support response-time target of 4 hours.
