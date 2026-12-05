@@ -88,7 +88,7 @@ export default function Topbar({ onMenuClick, onPaletteClick }: { onMenuClick: (
         <div className="text-sm text-muted truncate">
           {error ? (
             <span>{error} <button onClick={load} className="underline text-ink">Try again</button></span>
-          ) : loading ? "Loading your company space…" : current ? `Company space: ${current.name}` : signedIn ? (loaded ? "No company space yet" : "Loading your company space…") : "Sign in to load your company space"}
+          ) : loading ? "Loading your company space…" : current ? `Company space: ${current.name}${current.is_demo ? " (Demo)" : ""}` : signedIn ? (loaded ? "No company space yet" : "Loading your company space…") : "Sign in to load your company space"}
         </div>
       </div>
       <div className="flex items-center gap-2 md:gap-3">
@@ -104,7 +104,7 @@ export default function Topbar({ onMenuClick, onPaletteClick }: { onMenuClick: (
             className="text-sm max-w-[10rem] md:max-w-none"
             aria-label="Company space"
           >
-            {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name} ({w.role})</option>)}
+            {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name} ({w.role}){w.is_demo ? " · Demo" : ""}</option>)}
           </select>
         )}
         {signedIn && loaded && workspaces.length === 0 && !error && (
