@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId, type DocumentItem } from "@/lib/api";
+import { HelpHint, humanize, statusWords, titleCase } from "@/components/plain";
 
 interface Version { id: string; version: number; status: string; example_count: number; dedup_removed: number; pii_flagged: boolean; pii_types: string[]; quality_report: Record<string, unknown>; schema: Record<string, unknown>; }
 interface Dataset { id: string; name: string; description: string | null; consent_given: boolean; retention_days: number | null; pii_redact: boolean; source_document_ids: string[]; versions: Version[]; }
@@ -27,7 +28,7 @@ export default function TrainingPage() {
 
   async function load() {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     try {
       const [d, j, docs, a, dr] = await Promise.all([
         api<Dataset[]>(`/api/v1/workspaces/${ws}/training/datasets`),
@@ -59,7 +60,7 @@ export default function TrainingPage() {
         body: JSON.stringify({ name, source_document_ids: docs.map((d) => d.id), consent_given: consent, pii_redact: piiRedact, retention_days: retention ? parseInt(retention, 10) : null, examples: parseLabels() }),
       });
       setName(""); setRetention(""); await load();
-      setMsg("Dataset created. Its first version is awaiting your approval before any training can run.");
+      setMsg("Teaching set created. Its first version is waiting for approval before any teaching can start.");
     } catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
     finally { setBusy(false); }
   }
@@ -85,30 +86,35 @@ export default function TrainingPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Data &amp; Training Centre</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Teach the Brain</h1>
+      <p className="text-sm text-muted">Teach the Brain to sort your company&apos;s questions your way — for example, telling a pricing question from a retention question — by showing it labelled examples.</p>
       <div className="border border-line rounded-lg p-4 bg-surface text-sm space-y-2">
-        <p><strong>Honest technique split.</strong> Changing facts use RAG + the knowledge graph (live). Stable behaviour uses a <strong>small local adapter</strong> — a TF-IDF + logistic-regression classifier trained on your labelled examples, versioned and evaluated (accuracy, macro-F1, per-label, RAG recall@5) before deployment.</p>
-        <p>Full fine-tuning of large models (e.g. an Amazon Ergo-class model) requires cloud GPUs / Bedrock custom training and cannot run locally — a cloud job stays failed with that explanation until cloud credentials are configured. HF LoRA needs transformers + peft + torch + a GPU (several GB; not installed here).</p>
-        <p>Your data never trains another tenant&apos;s model, and never trains shared/cloud models without your explicit opt-in (consent flag per dataset, default off).</p>
+        <p><strong>What training does:</strong> it teaches the Brain to <em>sort</em> things (which kind of question is this?). It learns only from examples you label, and what it learns is tested and scored before it ever goes live.</p>
+        <p><strong>What training does NOT do:</strong> it does not change any facts. Answers still come from your documents — training only helps the Brain pick the right kind of answer faster. It also never sends your data anywhere else: your examples train only your company&apos;s Brain, never another company&apos;s, and never a shared or cloud model unless you explicitly agree (the tick-box below, off by default).</p>
+        <p><strong>Approval is needed, twice:</strong> a teaching set must be approved before training starts, and a trained version must be approved again before it goes live. Nothing here happens on its own.</p>
+        <p><strong>Big-model training is not possible on this server:</strong> fully retraining a large model (for example an Amazon Ergo-class model) needs cloud computers with graphics cards and your company&apos;s Amazon details. A cloud training job will fail with that explanation until those details are added. Advanced on-server training also needs a graphics card, which this server does not have.</p>
       </div>
+      <HelpHint title="New to this? Start here" href="/help#train">
+        <p>1. Make a teaching set with a few labelled examples. 2. Get it approved. 3. Run the teaching. 4. Check the score. 5. Approve it to go live — or roll it back.</p>
+      </HelpHint>
 
       <div className="border border-line rounded-lg p-4 bg-white space-y-3">
-        <h2 className="font-medium">New dataset (from uploaded documents + labelled examples)</h2>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Dataset name, e.g. Support triage labels" />
+        <h2 className="font-medium">New teaching set (from your documents + labelled examples)</h2>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Teaching set name, e.g. Support question types" />
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-          I consent to this dataset being used to train a tenant-specific adapter (required for cloud / HF jobs)
+          I agree this teaching set may be used to train our company&apos;s own Brain (needed for cloud or advanced training)
         </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={piiRedact} onChange={(e) => setPiiRedact(e.target.checked)} />
-          Redact PII (emails, phones, Aadhaar) in training examples
+          Remove personal details (emails, phone numbers, ID numbers) from the examples
         </label>
-        <label className="flex items-center gap-2 text-sm">Retention (days, optional)
+        <label className="flex items-center gap-2 text-sm">How long to keep this teaching set (days, optional)
           <input value={retention} onChange={(e) => setRetention(e.target.value)} placeholder="e.g. 365" className="w-28" />
         </label>
         <textarea value={labels} onChange={(e) => setLabels(e.target.value)} rows={5} className="w-full" placeholder="text,label per line" />
-        <p className="text-xs text-muted">Labelled examples: CSV with header text,label. At least 4 examples across 2 labels are needed to train an adapter. Documents: {docs.length} uploaded ({docs.map((d) => d.filename).join(", ") || "none — upload documents in Company Knowledge first"}).</p>
-        <button onClick={createDataset} disabled={busy || !name.trim()} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">Create dataset</button>
+        <p className="text-xs text-muted">Labelled examples: one per line as “example text, type”. You need at least 4 examples across 2 types before teaching can start. Documents: {docs.length} uploaded ({docs.map((d) => d.filename).join(", ") || "none — upload documents in Company Knowledge first"}).</p>
+        <button onClick={createDataset} disabled={busy || !name.trim()} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">Create teaching set</button>
       </div>
 
       {loading && <p className="text-sm text-muted">Loading…</p>}
@@ -116,45 +122,45 @@ export default function TrainingPage() {
       {msg && <p className="text-sm border border-line rounded-lg p-3 bg-surface">{msg}</p>}
 
       <section>
-        <h2 className="font-medium mb-3">Datasets &amp; versions</h2>
-        {datasets.length === 0 && !loading && <p className="text-sm text-muted">No datasets yet.</p>}
+        <h2 className="font-medium mb-3">Teaching sets &amp; versions</h2>
+        {datasets.length === 0 && !loading && <p className="text-sm text-muted">No teaching sets yet. Make your first one above.</p>}
         <div className="space-y-3">
           {datasets.map((d) => (
             <div key={d.id} className="border border-line rounded-lg p-4 bg-white">
-              <div className="flex justify-between"><div className="font-medium">{d.name}</div><span className="text-xs text-muted">consent: {d.consent_given ? "given" : "not given"} · retention: {d.retention_days ? `${d.retention_days}d` : "none"} · PII redact: {d.pii_redact ? "on" : "off"}</span></div>
+              <div className="flex justify-between"><div className="font-medium">{d.name}</div><span className="text-xs text-muted">permission to train: {d.consent_given ? "given" : "not given"} · keep for: {d.retention_days ? `${d.retention_days} days` : "no limit set"} · personal details removed: {d.pii_redact ? "yes" : "no"}</span></div>
               {d.versions.map((v) => (
                 <div key={v.id} className="text-sm mt-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span>v{v.version} · {v.example_count} examples · {v.dedup_removed} duplicates removed · PII: {v.pii_flagged ? v.pii_types.join(", ") : "none"} · </span>
-                    <span className="text-xs px-2 py-1 rounded-full bg-neutral-100">{v.status}</span>
+                    <span>Version {v.version} · {v.example_count} examples · {v.dedup_removed} repeated examples removed · personal details: {v.pii_flagged ? v.pii_types.join(", ") : "none found"} · </span>
+                    <span className="text-xs px-2 py-1 rounded-full bg-neutral-100">{statusWords(v.status)}</span>
                     {v.status === "awaiting_approval" && (
                       <>
-                        <button onClick={() => act(`/training/datasets/${d.id}/versions/${v.id}/approve`)} className="bg-ink text-white text-xs px-2 py-1 rounded">Approve</button>
+                        <button onClick={() => act(`/training/datasets/${d.id}/versions/${v.id}/approve`)} className="bg-ink text-white text-xs px-2 py-1 rounded">Approve — allow teaching</button>
                         <button onClick={() => act(`/training/datasets/${d.id}/versions/${v.id}/reject`)} className="border border-line text-xs px-2 py-1 rounded">Reject</button>
                       </>
                     )}
                     {v.status === "approved" && (
                       <>
                         <select value={jobType} onChange={(e) => setJobType(e.target.value)} className="text-xs border border-line rounded px-1 py-1">
-                          <option value="local_adapter">Local adapter</option>
-                          <option value="cloud_finetune">Cloud fine-tune (Bedrock)</option>
-                          <option value="hf_lora">HF LoRA (GPU)</option>
+                          <option value="local_adapter">Teach the Brain here (on this server)</option>
+                          <option value="cloud_finetune">Train a big model in the cloud (Amazon)</option>
+                          <option value="hf_lora">Advanced training (needs a graphics card)</option>
                         </select>
-                        <button onClick={() => train(v.id, v.version)} className="border border-line text-xs px-2 py-1 rounded">Train</button>
+                        <button onClick={() => train(v.id, v.version)} className="border border-line text-xs px-2 py-1 rounded">Start teaching</button>
                       </>
                     )}
                   </div>
                   {v.quality_report && Object.keys(v.quality_report).length > 0 && (
-                    <details className="mt-1"><summary className="text-xs cursor-pointer">Quality report &amp; schema</summary>
+                    <details className="mt-1"><summary className="text-xs cursor-pointer">Quality check details (optional)</summary>
                       <pre className="text-xs bg-surface border border-line rounded p-2 mt-1 overflow-auto">{JSON.stringify({ quality: v.quality_report, schema: v.schema }, null, 2)}</pre>
                     </details>
                   )}
                 </div>
               ))}
               <div className="flex gap-2 mt-3">
-                <button onClick={() => act(`/training/datasets/${d.id}/check-drift`)} className="border border-line text-xs px-2 py-1 rounded">Check drift</button>
-                <button onClick={async () => { const ws = getWorkspaceId(); if (!ws) return; const data = await api<unknown>(`/api/v1/workspaces/${ws}/training/datasets/${d.id}/export`); const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${d.name.replace(/\s+/g, "_")}.json`; a.click(); }} className="border border-line text-xs px-2 py-1 rounded">Export data</button>
-                <button onClick={() => { if (confirm(`Delete dataset ${d.name} and all its versions? Artefacts and embeddings are removed too.`)) act(`/training/datasets/${d.id}`, "DELETE"); }} className="border border-line text-xs px-2 py-1 rounded">Delete dataset</button>
+                <button onClick={() => act(`/training/datasets/${d.id}/check-drift`)} className="border border-line text-xs px-2 py-1 rounded">Check if examples have changed</button>
+                <button onClick={async () => { const ws = getWorkspaceId(); if (!ws) return; const data = await api<unknown>(`/api/v1/workspaces/${ws}/training/datasets/${d.id}/export`); const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `${d.name.replace(/\s+/g, "_")}.json`; a.click(); }} className="border border-line text-xs px-2 py-1 rounded">Download a copy</button>
+                <button onClick={() => { if (confirm(`Delete teaching set ${d.name} and all its versions? Everything it learned is removed too.`)) act(`/training/datasets/${d.id}`, "DELETE"); }} className="border border-line text-xs px-2 py-1 rounded">Delete teaching set</button>
               </div>
             </div>
           ))}
@@ -162,31 +168,33 @@ export default function TrainingPage() {
       </section>
 
       <section>
-        <h2 className="font-medium mb-3">Training jobs &amp; evaluation</h2>
-        {jobs.length === 0 && <p className="text-sm text-muted">No jobs yet. Approve a dataset version, then train an adapter.</p>}
+        <h2 className="font-medium mb-3">Teaching runs &amp; scores</h2>
+        {jobs.length === 0 && <p className="text-sm text-muted">No teaching runs yet. Approve a teaching set version, then start teaching.</p>}
         <div className="space-y-3">
           {jobs.map((j) => (
             <div key={j.id} className="border border-line rounded-lg p-4 bg-white">
-              <div className="flex justify-between"><div className="font-medium">{j.name} <span className="text-muted font-normal">· {j.job_type}</span></div><span className="text-xs px-2 py-1 rounded-full bg-neutral-100">{j.status}</span></div>
+              <div className="flex justify-between"><div className="font-medium">{j.name} <span className="text-muted font-normal">· {j.job_type === "local_adapter" ? "taught here on this server" : j.job_type === "cloud_finetune" ? "big model in the cloud" : "advanced training"}</span></div><span className="text-xs px-2 py-1 rounded-full bg-neutral-100">{statusWords(j.status)}</span></div>
               {j.progress > 0 && j.status === "running" && <div className="h-2 bg-neutral-100 rounded mt-2"><div className="h-2 bg-ink rounded" style={{ width: `${Math.round(j.progress * 100)}%` }} /></div>}
               {j.error && <p className="text-sm text-red-700 mt-2">{j.error}</p>}
-              {j.cloud_cost_estimate != null && <p className="text-xs text-muted mt-1">Cloud cost estimate: ${j.cloud_cost_estimate} ({j.cloud_provider})</p>}
+              {j.cloud_cost_estimate != null && <p className="text-xs text-muted mt-1">Estimated cloud cost: about ${j.cloud_cost_estimate} ({j.cloud_provider})</p>}
               {(j.adapter_accuracy != null || j.f1_score != null) && (
-                <p className="text-sm mt-2">Baseline {j.baseline_accuracy} → adapter {j.adapter_accuracy} · macro-F1 {j.f1_score} · RAG recall@5 {String((j.recall_at_k as Record<string, unknown>).recall ?? "—")}</p>
+                <p className="text-sm mt-2">Score before teaching: {j.baseline_accuracy != null ? `${Math.round(j.baseline_accuracy * 100)}% right` : "—"} → after teaching: {j.adapter_accuracy != null ? `${Math.round(j.adapter_accuracy * 100)}% right` : "—"}{j.f1_score != null ? ` · overall score ${j.f1_score.toFixed(2)} out of 1.00 (balances getting it right and not missing cases)` : ""}</p>
               )}
               {j.per_label && Object.keys(j.per_label).length > 0 && (
-                <pre className="text-xs bg-surface border border-line rounded p-2 mt-2 overflow-auto">per-label: {JSON.stringify(j.per_label, null, 2)}</pre>
+                <details className="mt-2"><summary className="text-xs cursor-pointer">Score per type (optional detail)</summary>
+                  <pre className="text-xs bg-surface border border-line rounded p-2 mt-1 overflow-auto">{Object.entries(j.per_label).map(([label, m]) => `${label}: ${Math.round(m.f1 * 100)}% score (right ${Math.round(m.precision * 100)}% of the time it guessed this, found ${Math.round(m.recall * 100)}% of the real ones)`).join("\n")}</pre>
+                </details>
               )}
               {j.logs && j.logs.length > 0 && (
-                <details className="mt-2"><summary className="text-xs cursor-pointer">Job logs ({j.logs.length})</summary>
+                <details className="mt-2"><summary className="text-xs cursor-pointer">What happened during the run ({j.logs.length} steps)</summary>
                   <pre className="text-xs bg-surface border border-line rounded p-2 mt-1 overflow-auto">{j.logs.map((l) => `${l.step}: ${l.detail}`).join("\n")}</pre>
                 </details>
               )}
               <div className="flex gap-2 mt-2 flex-wrap">
-                {j.status === "completed" && j.deployment_status === "not_required" && <button onClick={() => act(`/training/jobs/${j.id}/request-deploy`)} className="border border-line text-xs px-2 py-1 rounded">Request deploy approval</button>}
-                {j.deployment_status === "pending_approval" && <><button onClick={() => act(`/training/jobs/${j.id}/approve-deploy`)} className="bg-ink text-white text-xs px-2 py-1 rounded">Approve deploy</button><button onClick={() => act(`/training/jobs/${j.id}/reject-deploy`)} className="border border-line text-xs px-2 py-1 rounded">Reject deploy</button></>}
-                {j.status === "completed" && j.deployment_status !== "pending_approval" && j.deployment_status !== "rejected" && <button onClick={() => act(`/training/jobs/${j.id}/deploy`)} className="bg-ink text-white text-xs px-2 py-1 rounded">Deploy</button>}
-                {j.status === "deployed" && <button onClick={() => act(`/training/jobs/${j.id}/rollback`)} className="border border-line text-xs px-2 py-1 rounded">Roll back</button>}
+                {j.status === "completed" && j.deployment_status === "not_required" && <button onClick={() => act(`/training/jobs/${j.id}/request-deploy`)} className="border border-line text-xs px-2 py-1 rounded">Ask for approval to go live</button>}
+                {j.deployment_status === "pending_approval" && <><button onClick={() => act(`/training/jobs/${j.id}/approve-deploy`)} className="bg-ink text-white text-xs px-2 py-1 rounded">Approve — make it live</button><button onClick={() => act(`/training/jobs/${j.id}/reject-deploy`)} className="border border-line text-xs px-2 py-1 rounded">Reject — keep the old version</button></>}
+                {j.status === "completed" && j.deployment_status !== "pending_approval" && j.deployment_status !== "rejected" && <button onClick={() => act(`/training/jobs/${j.id}/deploy`)} className="bg-ink text-white text-xs px-2 py-1 rounded">Make it live</button>}
+                {j.status === "deployed" && <button onClick={() => act(`/training/jobs/${j.id}/rollback`)} className="border border-line text-xs px-2 py-1 rounded">Go back to the previous version</button>}
               </div>
             </div>
           ))}
@@ -194,28 +202,27 @@ export default function TrainingPage() {
       </section>
 
       <section>
-        <h2 className="font-medium mb-3">A/B tests {deployed.length >= 2 && <span className="text-xs text-muted">(2 deployed adapters available)</span>}</h2>
-        {abs.length === 0 && <p className="text-sm text-muted">No A/B tests yet. Deploy two adapters, then start one.</p>}
+        <h2 className="font-medium mb-3">Try two versions side by side {deployed.length >= 2 && <span className="text-xs text-muted">(2 live versions available)</span>}</h2>
+        {abs.length === 0 && <p className="text-sm text-muted">No side-by-side tests yet. Make two versions live, then start one to see which gets more right.</p>}
         {completed.length >= 1 && deployed.length >= 1 && (
-          <button onClick={() => { const a = deployed[0] || completed[0]; const b = completed.find((j) => j.id !== a.id) || deployed[1]; if (a && b) act("/training/ab-tests", "POST", { job_a_id: a.id, job_b_id: b.id, traffic_split_b: 0.5 }); }} className="border border-line text-xs px-2 py-1 rounded mb-2">Start A/B (first two jobs, 50/50)</button>
+          <button onClick={() => { const a = deployed[0] || completed[0]; const b = completed.find((j) => j.id !== a.id) || deployed[1]; if (a && b) act("/training/ab-tests", "POST", { job_a_id: a.id, job_b_id: b.id, traffic_split_b: 0.5 }); }} className="border border-line text-xs px-2 py-1 rounded mb-2">Start a side-by-side test (first two versions, half the questions each)</button>
         )}
         <div className="space-y-3">
           {abs.map((a) => (
             <div key={a.id} className="border border-line rounded-lg p-4 bg-white text-sm">
-              <div>A {a.job_a_id.slice(0, 8)} vs B {a.job_b_id.slice(0, 8)} · {Math.round(a.traffic_split_b * 100)}% to B · {a.status} {a.winner_job_id && `· winner ${a.winner_job_id.slice(0, 8)}`}</div>
-              <div className="text-xs text-muted">Assignments: {JSON.stringify(a.metrics)}</div>
-              {a.status === "active" && <div className="flex gap-2 mt-2"><button onClick={() => act(`/training/ab-tests/${a.id}/complete`, "POST", { winner_job_id: a.job_a_id })} className="border border-line text-xs px-2 py-1 rounded">Complete — A wins</button><button onClick={() => act(`/training/ab-tests/${a.id}/complete`, "POST", { winner_job_id: a.job_b_id })} className="border border-line text-xs px-2 py-1 rounded">Complete — B wins</button><button onClick={() => act(`/training/ab-tests/${a.id}/cancel`)} className="border border-line text-xs px-2 py-1 rounded">Cancel</button></div>}
+              <div>Version A: {jobs.find((j) => j.id === a.job_a_id)?.name || "first version"} vs Version B: {jobs.find((j) => j.id === a.job_b_id)?.name || "second version"} · {Math.round(a.traffic_split_b * 100)}% of questions go to B · {statusWords(a.status)} {a.winner_job_id && `· kept: ${jobs.find((j) => j.id === a.winner_job_id)?.name || "one version"}`}</div>
+              {a.status === "active" && <div className="flex gap-2 mt-2"><button onClick={() => act(`/training/ab-tests/${a.id}/complete`, "POST", { winner_job_id: a.job_a_id })} className="border border-line text-xs px-2 py-1 rounded">Finish — keep version A</button><button onClick={() => act(`/training/ab-tests/${a.id}/complete`, "POST", { winner_job_id: a.job_b_id })} className="border border-line text-xs px-2 py-1 rounded">Finish — keep version B</button><button onClick={() => act(`/training/ab-tests/${a.id}/cancel`)} className="border border-line text-xs px-2 py-1 rounded">Stop the test</button></div>}
             </div>
           ))}
         </div>
       </section>
 
       <section>
-        <h2 className="font-medium mb-3">Drift alerts</h2>
-        {drift.length === 0 && <p className="text-sm text-muted">No drift alerts. Create a second dataset version with a shifted label mix, then use “Check drift”.</p>}
+        <h2 className="font-medium mb-3">Warnings: have your examples changed?</h2>
+        {drift.length === 0 && <p className="text-sm text-muted">No warnings. If you add a new version of a teaching set with very different examples, use “Check if examples have changed” above.</p>}
         <div className="space-y-2">
           {drift.map((d) => (
-            <div key={d.id} className="border border-line rounded-lg p-3 bg-white text-sm">{d.metric} · Δ {d.delta} · {JSON.stringify(d.detail)}</div>
+            <div key={d.id} className="border border-line rounded-lg p-3 bg-white text-sm">Your new examples look different from the old ones ({humanize(d.metric)}{d.delta != null ? ` — changed by ${Math.round(d.delta * 100)}%` : ""}). Check them before teaching again.</div>
           ))}
         </div>
       </section>
