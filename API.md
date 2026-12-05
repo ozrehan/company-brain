@@ -1,14 +1,16 @@
 # API
 
 Base: `/api/v1`. Auth: `Authorization: Bearer <JWT>` on everything except
-`/health`, `/readiness`, `POST /auth/register`, `POST /auth/login`.
+`/health`, `/readiness`, `POST /auth/register`, `POST /auth/login`,
+`POST /auth/demo`.
 All tenant-scoped routes take the workspace id in the path; the caller's
 membership is verified server-side (a non-member gets 404).
 
 ## Auth
 - `POST /auth/register` {email, full_name, password} → token
 - `POST /auth/login` → token
-- `GET /auth/me`
+- `POST /auth/demo` (no auth, no body) → short-lived demo session {access_token, user_id, email, workspace_id, workspace_name, is_demo, expires_in_minutes: 60}. Mints a fresh demo user + its own seeded demo workspace ("Acme Corp (Demo)", the 5 Acme sample docs). The token carries a `demo` claim and is scoped to that workspace only; the demo user is a `member`, so invite / integrations / vault (all admin) are refused, and demo accounts cannot sign in with a password. Max 100 demo sessions/hour (429 beyond). See `backend/app/demo.py`.
+- `GET /auth/me` → {id, email, full_name, is_demo}
 
 ## Workspaces
 - `POST /workspaces`, `GET /workspaces`, `GET /workspaces/{id}`
