@@ -76,3 +76,31 @@ def profile_matches_question(db: Session, tenant_id: str, question: str) -> bool
                    list(prof.products or []) + list(prof.goals or [])).lower()
     q_words = {w for w in re.findall(r"[a-z0-9]+", question.lower()) if len(w) > 3}
     return bool(q_words & set(re.findall(r"[a-z0-9]+", hay)))
+
+
+_GENERAL_COMPANY_PATTERNS = (
+    r"\bwhat (is|are|does) (the|our|this) company\b",
+    r"\bwhat (products|services)\b",
+    r"\bwhat do we (do|sell|offer|provide|make)\b",
+    r"\bwho (is|leads|runs|heads)\b",
+    r"\bwhat is our (mission|industry|goal)",
+    r"\bwhich departments\b",
+    r"\btell me about (the|our) company\b",
+    r"\babout (the|our) company\b",
+)
+
+
+def is_general_company_question(question: str) -> bool:
+    """Is the question actually *about the company in general* — its
+    products, industry, mission, departments, leaders — rather than a
+    specific fact, event or cause that lives in a document?
+
+    The distinction matters: the profile is background context, not an
+    answer. A question like "Why did retention drop?" merely shares a
+    word ("retention") with a profile goal, but the answer is in the
+    memo — the profile must not be served up as the answer to it."""
+    q = question.lower()
+    if re.search(r"\bwhy\b|\bhow (did|do|does|come)\b|\bwhat (caused|happened)\b",
+                 q):
+        return False
+    return any(re.search(p, q) for p in _GENERAL_COMPANY_PATTERNS)
