@@ -22,6 +22,18 @@ class TokenOut(BaseModel):
     email: str
 
 
+class DemoOut(BaseModel):
+    """Response for POST /api/v1/auth/demo: a short-lived demo session."""
+    access_token: str
+    token_type: str = "bearer"
+    user_id: str
+    email: str
+    workspace_id: str
+    workspace_name: str
+    is_demo: bool = True
+    expires_in_minutes: int
+
+
 class WorkspaceIn(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     industry: str | None = Field(default=None, max_length=120)
@@ -34,6 +46,7 @@ class WorkspaceOut(BaseModel):
     industry: str | None
     description: str | None
     role: str
+    is_demo: bool = False
 
 
 class MemberIn(BaseModel):
