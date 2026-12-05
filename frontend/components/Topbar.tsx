@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { api, clearWorkspaceId, getToken, getWorkspaceId, resolveWorkspaceId, setToken, setWorkspaceId, type Workspace } from "@/lib/api";
 
 export default function Topbar({ onMenuClick, onPaletteClick }: { onMenuClick: () => void; onPaletteClick: () => void }) {
@@ -99,14 +100,25 @@ export default function Topbar({ onMenuClick, onPaletteClick }: { onMenuClick: (
         <Link href="/help" className="text-sm border border-line rounded-md px-3 py-1.5 hover:bg-surface hidden sm:inline-block">Help</Link>
         {me && <span className="text-sm hidden lg:inline-block" title={me.email}>{me.full_name}</span>}
         {signedIn && workspaces.length > 0 && (
-          <select
-            value={wsId || ""}
-            onChange={(e) => { setWorkspaceId(e.target.value); setWsId(e.target.value); window.location.reload(); }}
-            className="text-sm max-w-[10rem] md:max-w-none"
-            aria-label="Company space"
-          >
-            {workspaces.map((w) => <option key={w.id} value={w.id}>{w.name} ({w.role}){w.is_demo ? " · Demo" : ""}</option>)}
-          </select>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger asChild>
+              <button className="text-sm border border-line rounded-full bg-white px-3 py-1.5 shadow-soft hover:shadow-lift max-w-[12rem] md:max-w-none truncate" aria-label="Company space">
+                {current ? `${current.name} (${current.role})${current.is_demo ? " · Demo" : ""}` : "Company space"}
+              </button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Portal>
+              <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-[14rem] bg-white border border-line rounded-lg shadow-lift p-1">
+                <DropdownMenu.Label className="px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">Company space</DropdownMenu.Label>
+                {workspaces.map((w) => (
+                  <DropdownMenu.Item key={w.id} onSelect={() => { setWorkspaceId(w.id); setWsId(w.id); window.location.reload(); }}
+                    className="px-2 py-2 text-sm rounded-md cursor-pointer outline-none focus:bg-surface data-[highlighted]:bg-surface flex justify-between gap-3">
+                    <span className="truncate">{w.name} ({w.role}){w.is_demo ? " · Demo" : ""}</span>
+                    {w.id === wsId && <span aria-hidden="true">✓</span>}
+                  </DropdownMenu.Item>
+                ))}
+              </DropdownMenu.Content>
+            </DropdownMenu.Portal>
+          </DropdownMenu.Root>
         )}
         {signedIn && loaded && workspaces.length === 0 && !error && (
           <Link href="/onboarding#create-space" className="text-sm bg-ink text-white rounded-md px-3 py-1.5">Create your company space</Link>
