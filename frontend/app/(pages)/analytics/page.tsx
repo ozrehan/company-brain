@@ -15,7 +15,7 @@ export default function AnalyticsPage() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); setLoading(false); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); setLoading(false); return; }
     Promise.all([
       api<{ kpis: Kpi[]; note: string }>(`/api/v1/workspaces/${ws}/autonomy/analytics/kpis`),
       api<Monitor[]>(`/api/v1/workspaces/${ws}/autonomy/monitors`),
