@@ -24,7 +24,7 @@ export default function OnboardingPage() {
         : { email, password };
       const res = await api<{ access_token: string }>(path, { method: "POST", body: JSON.stringify(body) });
       setToken(res.access_token);
-      setDone(mode === "register" ? "Account created. Now create your company workspace below." : "Signed in.");
+      setDone(mode === "register" ? "Account created. Now create your company space below — just your company's name." : "Signed in.");
     } catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
     finally { setBusy(false); }
   }
@@ -43,15 +43,17 @@ export default function OnboardingPage() {
 
   return (
     <div className="space-y-6 max-w-xl">
-      <h1 className="text-2xl font-semibold tracking-tight">Onboarding</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Get started</h1>
+      <p className="text-sm text-muted">Set up your company in about five minutes. A “company space” is your company&apos;s private area in Company Brain — everything in it belongs to your company only.</p>
       <ol className="text-sm text-muted list-decimal pl-5 space-y-1">
-        <li>Create your account</li>
-        <li>Create your company workspace</li>
-        <li>Invite employees and set roles (Settings)</li>
-        <li>Connect systems (Integrations) — optional in Phase 1</li>
-        <li>Upload company documents (Company Knowledge)</li>
-        <li>Ask the Brain a question (Ask AI)</li>
+        <li>Create your account below.</li>
+        <li>Create your company space — just your company&apos;s name.</li>
+        <li>Upload your first document (Company Knowledge).</li>
+        <li>Ask the Brain your first question (Ask AI).</li>
+        <li>Add colleagues and choose what each person can do (Team &amp; Roles) — an admin does this later.</li>
+        <li>Link apps you already use, such as Gmail or Slack (Integrations) — optional, needs your company&apos;s sign-in details.</li>
       </ol>
+      <p className="text-sm text-muted">Already have an account? Use “Sign in”. New to the app? See the <a href="/help" className="underline">Help &amp; how-tos</a> page first.</p>
 
       <div className="border border-line rounded-lg p-4 bg-white space-y-3">
         <div className="flex gap-2">
@@ -71,7 +73,7 @@ export default function OnboardingPage() {
           <p className="text-sm">{done}</p>
           <input value={wsName} onChange={(e) => setWsName(e.target.value)} placeholder="Company name, e.g. Acme Corp" />
           <input value={industry} onChange={(e) => setIndustry(e.target.value)} placeholder="Industry (optional)" />
-          <button onClick={createWorkspace} disabled={busy || !wsName.trim()} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">Create workspace</button>
+          <button onClick={createWorkspace} disabled={busy || !wsName.trim()} className="bg-ink text-white text-sm px-4 py-2 rounded-md disabled:opacity-50">Create my company space</button>
         </div>
       )}
       {error && <p className="text-sm text-red-700">{error}</p>}
