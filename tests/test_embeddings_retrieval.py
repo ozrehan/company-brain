@@ -37,8 +37,8 @@ def test_embedding_similar_texts_closer_than_unrelated():
 def test_embedding_info_is_honest():
     from app.embeddings import embedding_info
     info = embedding_info()
-    assert info["dim"] in (384, 1024)  # 384 MiniLM, 1024 hashed fallback
-    assert info["backend"] in ("sentence-transformers", "hashed-tfidf")
+    assert info["dim"] in (384, 1024)  # 384 MiniLM/fastembed, 1024 hashed fallback
+    assert info["backend"] in ("sentence-transformers", "fastembed", "hashed-tfidf")
     assert info["model"]
     assert "note" in info
 
