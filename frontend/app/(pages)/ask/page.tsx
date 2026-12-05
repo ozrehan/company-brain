@@ -81,6 +81,7 @@ function AskPageInner() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
+          <p className="eyebrow mb-1">Work</p>
           <h1 className="text-2xl font-semibold tracking-tight">Ask AI</h1>
           <p className="text-sm text-muted mt-1">Ask about your company in plain English. Answers come only from your uploaded documents, and every answer shows the <Term term="Citation">source</Term> it came from — so you can check it. If no document covers your question, the Brain says so instead of guessing.</p>
         </div>
