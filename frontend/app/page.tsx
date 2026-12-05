@@ -28,7 +28,7 @@ export default function Home() {
 
   async function load() {
     if (!getToken()) { setError("Not signed in. Go to Onboarding to create an account and workspace."); setLoading(false); return; }
-    if (!ws) { setError("No workspace selected. Create one in Onboarding, then pick it in the top bar."); setLoading(false); return; }
+    if (!ws) { setError("No company space selected yet. Create one in Onboarding and it will be picked for you automatically."); setLoading(false); return; }
     try {
       const [h, d, t, a, o, k, al, c, m] = await Promise.all([
         fetch(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/health`).then((r) => r.json()),
@@ -94,7 +94,12 @@ export default function Home() {
       </div>
 
       {loading && <LoadingSkeleton rows={4} />}
-      {error && <div className="border border-line rounded-lg p-4 text-sm bg-surface">{error}</div>}
+      {error && (
+        <div className="border border-line rounded-lg p-4 text-sm bg-surface space-y-3">
+          <p>{error}</p>
+          <Link href="/onboarding" className="inline-block bg-ink text-white px-4 py-2 rounded-md no-underline">Go to Onboarding</Link>
+        </div>
+      )}
 
       {!loading && !error && (
         <>
