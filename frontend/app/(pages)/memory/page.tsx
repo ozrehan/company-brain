@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId } from "@/lib/api";
+import { PageHeader, SectionHeading, StatCard } from "@/components/ui";
 
 interface Fact { id: string; kind: string; content: string; source_type: string | null; source_name: string | null; confidence: number | null; created_at: string; }
 interface Entity { id: string; name: string; type: string; confidence: number; }
@@ -32,16 +33,21 @@ export default function MemoryPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Company Memory</h1>
-      <p className="text-sm text-muted">What the Brain remembers about your company — past questions, decisions, finished jobs and facts from documents. Every fact shows where it came from and when it was learned, and it is kept in the database, so it is still here after a restart.</p>
+      <PageHeader eyebrow="Knowledge" title="Company Memory" intro="What the Brain remembers about your company. Every fact shows where it came from and when it was learned — and it is still here after a restart." />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <StatCard label="Facts remembered" value={`${facts.length}`} />
+        <StatCard label="People, products & topics" value={`${entities.length}`} />
+        <StatCard label="Connections" value={`${rels.length}`} />
+        <StatCard label="Conflicts to check" value={`${conflicts.filter((c) => !c.resolved).length}`} sub={conflicts.length ? "Contradictory statements in different documents" : "None found"} />
+      </div>
       <div className="flex gap-2">
-        <input className="flex-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search memory…" onKeyDown={(e) => { if (e.key === "Enter") load(q); }} />
-        <button onClick={() => load(q)} className="bg-ink text-white text-sm px-4 py-2 rounded-md">Search</button>
+        <input className="flex-1 !rounded-full !px-5" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search memory…" onKeyDown={(e) => { if (e.key === "Enter") load(q); }} />
+        <button onClick={() => load(q)} className="btn-primary">Search</button>
       </div>
       {loading && <p className="text-sm text-muted">Loading…</p>}
       {error && <p className="text-sm text-red-700">{error}</p>}
       <section>
-        <h2 className="font-medium mb-2">How things are connected</h2>
+        <SectionHeading title="How things are connected" />
         {entities.length === 0 ? <p className="text-sm text-muted">No entities yet — upload documents and they are extracted automatically.</p> : (
           <>
             <svg viewBox="0 0 600 260" className="w-full border border-line rounded-lg bg-white" role="img" aria-label="Knowledge graph">
@@ -71,7 +77,7 @@ export default function MemoryPage() {
         )}
       </section>
       <section>
-        <h2 className="font-medium mb-2">Memory conflicts</h2>
+        <SectionHeading title="Memory conflicts" />
         {conflicts.length === 0 ? <p className="text-sm text-muted">No conflicts detected — contradictory statements in different documents will appear here, with both values kept.</p> : (
           <div className="space-y-2">
             {conflicts.map((cf) => (
@@ -85,7 +91,7 @@ export default function MemoryPage() {
         )}
       </section>
       <section>
-        <h2 className="font-medium mb-2">Memory facts</h2>
+        <SectionHeading title="Memory facts" />
         {facts.length === 0 && !loading && <p className="text-sm text-muted">No facts match.</p>}
         <div className="space-y-2">
           {facts.map((f) => (
