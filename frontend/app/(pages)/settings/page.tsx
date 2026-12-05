@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { api, getToken, getWorkspaceId, setToken, type Workspace } from "@/lib/api";
+import { api, clearWorkspaceId, getToken, getWorkspaceId, setToken, type Workspace } from "@/lib/api";
 
 interface Policy { auto_approve_low_risk: boolean; auto_approve_medium_risk: boolean; allow_draft_email: boolean; allow_external_send: boolean; max_agent_steps: number; }
 
@@ -108,7 +108,7 @@ export default function SettingsPage() {
           {policyMsg && <p className="text-sm">{policyMsg}</p>}
         </div>
       )}
-      <button onClick={() => { setToken(null); window.location.href = "/onboarding"; }} className="border border-line text-sm px-4 py-2 rounded-md">Sign out</button>
+      <button onClick={() => { setToken(null); clearWorkspaceId(); window.location.href = "/onboarding"; }} className="border border-line text-sm px-4 py-2 rounded-md">Sign out</button>
     </div>
   );
 }
