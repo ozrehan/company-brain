@@ -1,9 +1,84 @@
-# Implementation Status — Phase 7 release (professional enterprise polish)
+# Implementation Status — Phase 8 release (plain language for ordinary employees)
 
 Verified on this VM (Python 3.12.3, Node 24, no Docker/Postgres binaries):
-**pytest: 154 passed (151 Phases 1–6 + 3 new member-listing tests). E2E acceptance: 60/60 steps
+**pytest: 154 passed (unchanged — Phase 8 is frontend-only, no backend behaviour changed except the version bump to 0.8.0). E2E acceptance: 60/60 steps
 passed (53 + 7 Phase 6). Router eval (`scripts/eval_router.py`): 5/5 tasks,
-mean accuracy 1.00. Frontend `npm run build`: succeeds (22 routes, was 16).**
+mean accuracy 1.00. Frontend `npm run build`: succeeds (23 routes, was 22).**
+
+## Phase 8 — understandable for ordinary employees (2026-12-05, v0.8.0)
+
+Audit as a first-day employee found: sidebar labels with no explanation
+("Model Intelligence", "Data & Training Centre", "Tasks & Execution");
+jargon in visible copy (RAG, TF-IDF, pgvector, RRF, DLQ, adapter, macro-F1,
+"hybrid retrieval", "orchestrator", "tool broker"); the getting-started
+checklist buried below the KPIs; no example questions on Ask; document rows
+showing "chunks · PII flagged"; approval cards dumping raw JSON payloads;
+training scores as decimals (0.6667) and job types as code values
+(`local_adapter`); router preview and router decisions dumped as raw JSON;
+statuses shown as code words (`awaiting_approval`, `needs_info`).
+
+What changed, all wired to the same real backend APIs, no fake data:
+- **Plain language everywhere:** every page now opens with one plain-English
+  line saying what it is for. Jargon is replaced, or explained in-line:
+  "chunks" → "sections", "PII flagged" → "contains personal details — flagged
+  so you can check it before sharing", "configured" → "ready to use / not set
+  up yet", statuses → "Waiting for approval", "Needs your answer",
+  "Blocked — needs permission", "Partly done". Technical scores stay only
+  inside collapsed "Technical detail (optional)" sections.
+- **Glossary + tooltips (`components/plain.tsx`):** 17 terms in one plain
+  sentence each (workspace, agent, approval, citation, adapter, model,
+  provider, training, drift, A/B test, evaluation, …). Clicking any
+  underlined word anywhere shows its sentence; the same list is a section
+  of the Help page.
+- **First-run onboarding, centred on Home:** the "Your first steps" checklist
+  (computed from real state — docs uploaded? first question asked? first job
+  given? colleague added?) now sits at the top of the Dashboard for new
+  workspaces, with a one-line "why" per step and a one-click button
+  ("Upload a document", "Ask a question", …). It disappears once all five
+  steps are done.
+- **Help page (`/help`, 23rd route):** six how-tos, 3–5 plain steps each with
+  links to the real page — ask a question, upload a document, give the Brain
+  a job, approve/reject, find a past decision, teach the Brain — plus the
+  full glossary. Linked from the sidebar, the top bar, Home, Ask, Knowledge,
+  Tasks, Approvals and Training.
+- **Ask:** four clickable example questions (clearly labelled as examples to
+  edit, not answers); "Answered by" now says in plain words whether the
+  built-in Brain on this server answered (data never left the company) or
+  which outside AI did; sources headed "click a number to see the exact
+  passage".
+- **Knowledge:** document rows now read "Added 5 Dec 2026 · 12 sections ·
+  48 KB · Ready to search"; "Test hybrid retrieval" → "Check how search
+  works", with match shown as a percentage and the three search-method
+  scores hidden behind "Technical detail (optional)".
+- **Tasks / approvals:** background jobs → "Background work" with plain job
+  names ("Running a task", "Syncing a connected app"); executions →
+  "What was actually done"; approval cards now say what happens if you
+  approve vs reject, show the request as readable label/value lines, and
+  keep the raw JSON only inside "See the full technical details".
+- **Training ("Teach the Brain"):** new plain intro — what training does
+  (teaches sorting), what it does NOT do (never changes facts, never sends
+  data elsewhere), and that approval is needed twice. Scores shown as
+  percentages ("before teaching 50% right → after 67% right"); job types,
+  A/B tests and drift warnings all in plain words; per-type scores behind
+  "Score per type (optional detail)".
+- **Models ("AI Models"):** provider cards show "Ready to use / Not set up
+  yet", cost as "$ per 1,000 words", context as "can read about N words at
+  once"; router preview now answers in a sentence ("For this job the Brain
+  would use … because …"); router decisions listed as readable rows.
+- **Navigation:** every sidebar item now carries a plain subtitle ("Ask AI —
+  Ask about your company", "Teach the Brain — Train it on your examples",
+  "Usage & Health — How much it is used", …); "Tasks & Execution" →
+  "Tasks", "Model Intelligence" → "AI Models", "Data & Training Centre" →
+  "Teach the Brain". Top bar shows the company space name instead of
+  "N workspace(s)". Onboarding renamed "Get started" with the company space
+  explained in one sentence. Settings explains roles (Viewer/Member/Admin)
+  and the autonomy rules in plain words.
+- **Still confusing, honestly:** the Models page is still the most technical
+  page — it is labelled "Do I need to understand this page? No" for that
+  reason. The Training page still asks for labelled examples in CSV form,
+  which a non-technical employee may need a colleague's help with the first
+  time. Error messages from the server (e.g. a failed upload) still show the
+  server's wording, not a plain-language rewrite.
 
 ## Phase 7 — professional polish (2026-12-05, v0.7.0)
 
