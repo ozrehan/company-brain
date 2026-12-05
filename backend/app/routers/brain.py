@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app import retrieval, security, tools
 from app.audit import audit
 from app.company_context import (build_company_context,
-                                 profile_matches_question)
+                                 is_general_company_question)
 from app.database import get_db
 from app.models import Conversation, Message, User
 from app.router import complete_with_fallback, persist_router_decision, route
@@ -25,15 +25,29 @@ def ask(workspace_id: str, data: AskIn,
     # Phase 2: vector + FTS + TF-IDF (RRF) + graph expansion.
     results = retrieval.search_with_graph(db, workspace_id, data.question, top_k=data.top_k)
     # Company context: compact profile + entities + recent decisions block.
-    # It is cited only when the question overlaps the profile.
+    # The profile is context, NOT the answer: it is only added as a cited
+    # passage when the question is actually about the company in general
+    # ("What products do we sell?"), never for a specific question that
+    # merely shares a word with it ("Why did retention drop?" shares
+    # "retention" with a profile goal, but the answer is in the memo).
+    # And it is scored on the SAME scale as real chunks — half the best
+    # retrieved score, so it can never outrank a document passage. The
+    # old code hard-coded 0.95 and put it first, which the UI showed as
+    # "Match 95%" while the memo that held the answer showed "Match 5%".
     ctx = build_company_context(db, workspace_id)
-    if ctx["text"] and profile_matches_question(db, workspace_id, data.question):
-        results = [{
+    # The question type alone decides: a general company question is
+    # answered from the profile whether or not it shares a word with a
+    # profile value ("What products do we sell?" shares no word with the
+    # value "Acme Cloud" — the word-overlap check used to reject it).
+    if ctx["text"] and is_general_company_question(data.question):
+        top_score = max((r["score"] for r in results), default=0.5)
+        results = results + [{
             "chunk_id": "profile", "document_id": "profile",
             "document_name": "Company Profile", "text": ctx["text"],
-            "score": 0.95, "vector": 0.0, "tfidf": 0.0, "fts": 0.0,
-            "graph_expanded": False,
-        }] + results
+            "score": round(0.5 * top_score, 4), "vector": 0.0, "tfidf": 0.0,
+            "fts": 0.0, "graph_expanded": False,
+        }]
+        results.sort(key=lambda r: r["score"], reverse=True)
     # Prompt-injection defence: flag (do not act on) instruction-like content
     # found inside retrieved chunks.
     injection = any(tools.scan_for_injection(r["text"]) for r in results)
