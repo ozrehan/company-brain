@@ -68,3 +68,11 @@ PyGithub>=2.0
 #   without them; install on a GPU machine to enable it.
 #   transformers>=4.40 / peft>=0.10 (NOT installed here — see above)
 datasets>=3.0
+# Phase 10 (OSS): fastembed (Qdrant, Apache-2.0) — CPU-only ONNX neural
+# embeddings (BAAI/bge-small-en-v1.5, 384-d, ~65 MB model, no torch).
+# Installed and used as the primary embedding backend when its model is
+# cached (or EMBEDDING_BACKEND=fastembed); otherwise the code falls back
+# to the hashed TF-IDF backend and never fails a request. Measured
+# 2026-12-06 on the demo docs: top-1 correct on all 3 test questions
+# with clear score separation (0.72-0.87) vs hashed (0.11-0.16).
+fastembed>=0.9
