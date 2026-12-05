@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, getToken, getWorkspaceId, type DocumentItem } from "@/lib/api";
 import { HelpHint, statusWords } from "@/components/plain";
-import { LoadingSkeleton, PageHeader, SectionHeading, StatCard } from "@/components/ui";
+import { LoadingSkeleton, PageHeader, SectionHeading, Skeleton, StatCard } from "@/components/ui";
 
 export default function KnowledgePage() {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
@@ -76,7 +76,21 @@ export default function KnowledgePage() {
         actions={<><input ref={fileRef} type="file" accept=".txt,.md,.csv,.pdf,.docx,.xlsx" onChange={onUpload} className="hidden" />
         <button onClick={() => fileRef.current?.click()} disabled={uploading} className="btn-primary disabled:opacity-50">{uploading ? "Uploading…" : "Upload document"}</button></>} />
       {loading ? (
-        <LoadingSkeleton rows={4} />
+        // Stat-shaped skeletons, not zeroed stat cards: while the document
+        // list is still loading the page must never flash "Documents 0 /
+        // Searchable sections 0 / Flagged 0" — a zero is a claim, a
+        // skeleton is honest. (Phase 10c nit 3; same rule as Tasks /
+        // Analytics in v0.9.1.) The real StatCards only render once
+        // loading is false, below.
+        <>
+          <div className="grid grid-cols-3 gap-3" role="status" aria-label="Loading">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-24 w-full" />
+            <span className="sr-only">Loading…</span>
+          </div>
+          <LoadingSkeleton rows={3} />
+        </>
       ) : (
         <>
       <div className="grid grid-cols-3 gap-3">
@@ -98,7 +112,12 @@ export default function KnowledgePage() {
           <div key={d.id} className="card p-4 flex justify-between items-center gap-3">
             <div className="min-w-0">
               <div className="font-medium text-sm truncate">{d.filename}</div>
-              <div className="text-xs text-muted mt-0.5">Added {new Date(d.created_at).toLocaleDateString()} · {d.chunks} sections · {(d.size_bytes / 1024).toFixed(1)} KB · {statusWords(d.status)}</div>
+              {/* Section count as one template string: JSX whitespace after
+                  an expression collapsed in the rendered metadata, so the
+                  page showed "1sections" / "2sections". The template
+                  string guarantees the space, and the plural is correct
+                  too. (Phase 10c nit 4.) */}
+              <div className="text-xs text-muted mt-0.5">Added {new Date(d.created_at).toLocaleDateString()} · {`${d.chunks} section${d.chunks === 1 ? "" : "s"}`} · {(d.size_bytes / 1024).toFixed(1)} KB · {statusWords(d.status)}</div>
               {d.pii_flagged && <div className="text-xs mt-1"><span className="px-2 py-0.5 rounded-full bg-neutral-100">Contains personal details ({d.pii_types.join(", ")}) — check before sharing</span></div>}
             </div>
             <div className="flex gap-2 shrink-0">
