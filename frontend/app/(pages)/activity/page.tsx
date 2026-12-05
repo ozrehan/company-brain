@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api, getWorkspaceId, type AuditRow } from "@/lib/api";
-import { EmptyState, ErrorBox, LoadingSkeleton, PageHeader } from "@/components/ui";
+import { EmptyState, ErrorBox, LoadingSkeleton, PageHeader, StatCard } from "@/components/ui";
 
 export default function ActivityPage() {
   const [rows, setRows] = useState<AuditRow[]>([]);
@@ -20,7 +20,11 @@ export default function ActivityPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Activity" intro="A permanent record of everything that happened in this company space — sign-ins, uploads, questions, approvals, rule changes and invites. Nothing here can be edited or deleted. Latest 100 events, newest first." />
+      <PageHeader eyebrow="Overview" title="Activity" intro="A permanent record of everything that happened in this company space. Nothing here can be edited or deleted. Latest 100 events, newest first." />
+      <div className="grid grid-cols-2 gap-3">
+        <StatCard label="Events shown" value={`${rows.length}`} sub="Latest 100, newest first" />
+        <StatCard label="Can anyone edit this?" value="No" sub="The record is permanent" />
+      </div>
       {loading && <LoadingSkeleton />}
       {error && <ErrorBox message={error} onRetry={() => { setLoading(true); setError(null); load(); }} />}
       {!loading && !error && (
