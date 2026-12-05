@@ -12,7 +12,7 @@ export default function WorkflowsPage() {
   const [error, setError] = useState<string | null>(null);
   const load = () => {
     const ws = getWorkspaceId();
-    if (!ws) { setError("Select a workspace first (top bar)."); return; }
+    if (!ws) { setError("Pick your company space first (top bar)."); return; }
     api<Template[]>(`/api/v1/workspaces/${ws}/autonomy/workflows`).then(setTemplates).catch((e) => setError(e.message));
     api<{ parent: Run["parent"]; children: Run["children"] }[]>(`/api/v1/workspaces/${ws}/autonomy/workflows/runs`)
       .then((rs) => setRuns(rs.map((r) => ({ parent: r.parent, children: r.children ?? [] })))).catch(() => undefined);
@@ -31,7 +31,7 @@ export default function WorkflowsPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Workflows</h1>
-      <p className="text-sm text-muted">Cross-department workflows: one parent task, one child task per department, a single verified outcome.</p>
+      <p className="text-sm text-muted">Jobs that run across several teams at once — for example a product launch. Each team gets its own step, and everything comes together into one finished, checked result.</p>
       {error && <p className="text-sm text-red-700">{error}</p>}
       <div className="grid md:grid-cols-3 gap-3">
         {templates.map((t) => (
