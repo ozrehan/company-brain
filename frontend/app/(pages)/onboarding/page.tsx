@@ -131,6 +131,24 @@ export default function OnboardingPage() {
         </p>
       </header>
 
+      {/* Trust strip — Glean / Notion pattern: security stated plainly, only
+          claims that are actually true of this product. Phase 10c: this
+          section DID exist, but it sat third on the page (below "Who it
+          helps") as a quiet card, so a real-browser QA pass reported "no
+          trust strip on the landing page". It now sits directly under the
+          hero as a horizontal strip with checkmarks, so it is visible
+          without scrolling. No compliance badges we do not hold (no ISO /
+          SOC 2 / HIPAA claims — Glean's badges are Glean's, not ours). */}
+      <section id="trust-strip" aria-label="What Company Brain guarantees" className="card p-5">
+        <h2 className="font-medium">Built for companies, not just demos</h2>
+        <ul className="flex flex-wrap gap-x-6 gap-y-2 mt-3 text-sm text-muted">
+          <li><span className="text-ink font-medium">✓ Private by design.</span> Each company space is isolated — your documents are never shown to another company.</li>
+          <li><span className="text-ink font-medium">✓ Every answer is checkable.</span> Citations point to the exact passage in your own documents.</li>
+          <li><span className="text-ink font-medium">✓ Nothing risky without you.</span> Approvals gate every high-risk action, and the activity log records everything done.</li>
+          <li><span className="text-ink font-medium">✓ Your data trains nothing.</span> The Brain never uses your documents to train a model unless you opt in.</li>
+        </ul>
+      </section>
+
       {/* How it works — Glean's numbered proof points, our own steps. */}
       <section aria-label="How it works">
         <div className="grid md:grid-cols-3 gap-3">
@@ -168,18 +186,6 @@ export default function OnboardingPage() {
             </div>
           ))}
         </div>
-      </section>
-
-      {/* Trust strip — Glean / Notion pattern: security stated plainly, only
-          claims that are actually true of this product. */}
-      <section aria-label="Built for companies" className="card p-5">
-        <h2 className="font-medium">Built for companies, not just demos</h2>
-        <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-2 mt-3 text-sm text-muted">
-          <li><span className="text-ink font-medium">Private by design.</span> Each company space is isolated — your documents are never shown to another company.</li>
-          <li><span className="text-ink font-medium">Every answer is checkable.</span> Citations point to the exact passage in your own documents.</li>
-          <li><span className="text-ink font-medium">Nothing risky without you.</span> Approvals gate every high-risk action, and the activity log records everything done.</li>
-          <li><span className="text-ink font-medium">Your data trains nothing.</span> The Brain never uses your documents to train a model unless you opt in.</li>
-        </ul>
       </section>
 
       <div id="demo" className="card p-5 bg-surface space-y-3 reveal">
